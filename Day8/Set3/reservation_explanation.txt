@@ -1,0 +1,85 @@
+
+RETAIL INVENTORY RESERVATION
+
+1. TRANSACTION
+
+A transaction ensures that stock updates and order creation
+are completed together.
+
+The transaction performs these operations:
+- Check product stock.
+- Decrease available stock.
+- Insert the order.
+- Insert order lines.
+- Commit the transaction.
+
+If stock is insufficient, ROLLBACK cancels all changes.
+
+2. CORRELATED SUBQUERY
+
+A correlated subquery compares each product's stock with
+the average stock of products in the same category.
+
+It uses the outer query's category value.
+
+3. COMMON TABLE EXPRESSION
+
+A CTE organizes product sales into a temporary named result.
+
+ROW_NUMBER assigns a rank to products.
+PARTITION BY category ranks products separately within
+each category.
+
+The report returns the top three products per category.
+
+4. LEAD AND LAG
+
+LAG retrieves the previous month's sales.
+
+LEAD retrieves the next month's sales.
+
+They are useful for comparing monthly product performance.
+
+5. MONGODB SINGLE-DOCUMENT ATOMIC UPDATE
+
+MongoDB provides atomic updates at the individual document
+level.
+
+The $inc operator increases or decreases a numeric value.
+
+For stock reservation, the update checks that sufficient
+stock exists before decrementing it.
+
+6. WHEN MONGODB TRANSACTIONS ARE REQUIRED
+
+A multi-document transaction is needed when multiple
+documents must change together.
+
+Example:
+- Update product stock.
+- Insert an order document.
+- Insert multiple order-line documents.
+
+If all operations must succeed or fail together,
+a multi-document transaction is appropriate.
+
+7. WHEN SINGLE-DOCUMENT ATOMIC UPDATE IS ENOUGH
+
+If only one product document needs a stock update,
+a conditional update using $inc is sufficient.
+
+It is atomic and avoids the additional overhead
+of a multi-document transaction.
+
+8. CONCLUSION
+
+Transactions protect inventory reservation from partial
+updates.
+
+Correlated subqueries compare product stock within categories.
+
+CTEs and window functions help rank products and analyse
+monthly sales.
+
+MongoDB provides atomic single-document updates and
+multi-document transactions for maintaining data consistency.

@@ -1,0 +1,124 @@
+DAY 8 – SET 1
+BANK FUNDS TRANSFER
+
+TRANSACTION AND ISOLATION LEVEL EXPLANATION
+
+1. ACID PROPERTIES
+
+Atomicity:
+Either the debit and credit both succeed or neither succeeds.
+
+Consistency:
+The database remains in a valid state after the transaction.
+
+Isolation:
+Concurrent transactions should not interfere incorrectly
+with each other.
+
+Durability:
+Once committed, transaction changes are permanently saved.
+
+2. READ COMMITTED
+
+READ COMMITTED allows a transaction to read only committed data.
+
+Example using two sessions:
+
+SESSION 1:
+SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+START TRANSACTION;
+
+SELECT balance
+FROM Accounts
+WHERE account_id = 101;
+
+SESSION 2:
+START TRANSACTION;
+
+UPDATE Accounts
+SET balance = balance - 1000
+WHERE account_id = 101;
+
+COMMIT;
+
+SESSION 1:
+SELECT balance
+FROM Accounts
+WHERE account_id = 101;
+
+COMMIT;
+
+The second SELECT can see the value committed by Session 2.
+
+3. SNAPSHOT ISOLATION
+
+Snapshot isolation allows a transaction to read a consistent
+snapshot of committed data.
+
+MySQL equivalent:
+
+SESSION 1:
+SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+START TRANSACTION WITH CONSISTENT SNAPSHOT;
+
+SELECT balance
+FROM Accounts
+WHERE account_id = 101;
+
+SESSION 2:
+START TRANSACTION;
+
+UPDATE Accounts
+SET balance = balance - 1000
+WHERE account_id = 101;
+
+COMMIT;
+
+SESSION 1:
+SELECT balance
+FROM Accounts
+WHERE account_id = 101;
+
+COMMIT;
+
+Session 1 continues to see its original consistent snapshot
+for ordinary consistent reads.
+
+SQL SERVER AND MYSQL DIFFERENCE:
+
+SQL Server supports SNAPSHOT as a named isolation level
+when ALLOW_SNAPSHOT_ISOLATION is enabled.
+
+MySQL InnoDB commonly uses REPEATABLE READ and consistent
+snapshot reads to provide similar snapshot-reading behaviour.
+They are not identical implementations.
+
+4. MONGODB MULTI-DOCUMENT TRANSACTION
+
+MongoDB uses sessions and withTransaction() to perform
+multiple operations as one transaction.
+
+In this assignment:
+- Debit the source account.
+- Credit the destination account.
+- Insert a transaction record.
+- Commit all operations together.
+
+If an operation fails, the transaction is aborted.
+
+5. COST OF MONGODB TRANSACTIONS
+
+- Additional transaction processing overhead.
+- More coordination between database operations.
+- Potential locking and waiting under concurrent workloads.
+- More resource usage than a simple single-document update.
+- Transactions may affect performance when used unnecessarily.
+
+6. CONCLUSION
+
+Transactions protect bank transfers from partial updates.
+SAVEPOINT allows a part of a transaction to be rolled back.
+CTEs organize complex reports.
+Window functions help calculate row numbers and previous values.
+Isolation levels control how concurrent transactions read data.
+MongoDB transactions maintain consistency across documents.

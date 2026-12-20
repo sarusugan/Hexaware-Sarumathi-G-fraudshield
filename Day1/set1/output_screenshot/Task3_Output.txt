@@ -1,0 +1,203 @@
+DUPLICATE ORDER DETECTION REPORT
+========================================
+
+Customer ID: 9590
+Amount: 6329
+Minute: 2026-12-01 09:33:00
+Order ID: 101000
+Order ID: 101001
+
+Customer ID: 8689
+Amount: 8223
+Minute: 2026-12-01 10:06:00
+Order ID: 102000
+Order ID: 102001
+
+Customer ID: 9847
+Amount: 9807
+Minute: 2026-12-01 11:13:00
+Order ID: 104000
+Order ID: 104001
+
+Customer ID: 2904
+Amount: 122
+Minute: 2026-12-01 11:46:00
+Order ID: 105000
+Order ID: 105001
+
+Customer ID: 5129
+Amount: 551
+Minute: 2026-12-01 12:53:00
+Order ID: 107000
+Order ID: 107001
+
+Customer ID: 4862
+Amount: 8071
+Minute: 2026-12-01 13:26:00
+Order ID: 108000
+Order ID: 108001
+
+Customer ID: 6975
+Amount: 8810
+Minute: 2026-12-01 14:33:00
+Order ID: 110000
+Order ID: 110001
+
+Customer ID: 4812
+Amount: 1492
+Minute: 2026-12-01 15:06:00
+Order ID: 111000
+Order ID: 111001
+
+Customer ID: 6298
+Amount: 4654
+Minute: 2026-12-01 16:13:00
+Order ID: 113000
+Order ID: 113001
+
+Customer ID: 9773
+Amount: 9060
+Minute: 2026-12-01 16:46:00
+Order ID: 114000
+Order ID: 114001
+
+Customer ID: 2906
+Amount: 3460
+Minute: 2026-12-01 17:53:00
+Order ID: 116000
+Order ID: 116001
+
+Customer ID: 9353
+Amount: 6229
+Minute: 2026-12-01 18:26:00
+Order ID: 117000
+Order ID: 117001
+
+Customer ID: 3837
+Amount: 6952
+Minute: 2026-12-01 19:33:00
+Order ID: 119000
+Order ID: 119001
+
+Customer ID: 2539
+Amount: 2780
+Minute: 2026-12-01 20:06:00
+Order ID: 120000
+Order ID: 120001
+
+Customer ID: 6273
+Amount: 7234
+Minute: 2026-12-01 21:13:00
+Order ID: 122000
+Order ID: 122001
+
+Customer ID: 8951
+Amount: 483
+Minute: 2026-12-01 21:46:00
+Order ID: 123000
+Order ID: 123001
+
+Customer ID: 5563
+Amount: 9089
+Minute: 2026-12-01 22:53:00
+Order ID: 125000
+Order ID: 125001
+
+Customer ID: 3082
+Amount: 3142
+Minute: 2026-12-01 23:26:00
+Order ID: 126000
+Order ID: 126001
+
+Customer ID: 4376
+Amount: 958
+Minute: 2026-12-02 00:33:00
+Order ID: 128000
+Order ID: 128001
+
+Customer ID: 1088
+Amount: 823
+Minute: 2026-12-02 01:06:00
+Order ID: 129000
+Order ID: 129001
+
+Customer ID: 9320
+Amount: 6248
+Minute: 2026-12-02 02:13:00
+Order ID: 131000
+Order ID: 131001
+
+Customer ID: 8322
+Amount: 3217
+Minute: 2026-12-02 02:46:00
+Order ID: 132000
+Order ID: 132001
+
+Customer ID: 4495
+Amount: 3687
+Minute: 2026-12-02 03:53:00
+Order ID: 134000
+Order ID: 134001
+
+Customer ID: 3132
+Amount: 9170
+Minute: 2026-12-02 04:26:00
+Order ID: 135000
+Order ID: 135001
+
+Customer ID: 5095
+Amount: 4120
+Minute: 2026-12-02 05:33:00
+Order ID: 137000
+Order ID: 137001
+
+Customer ID: 6193
+Amount: 5046
+Minute: 2026-12-02 06:06:00
+Order ID: 138000
+Order ID: 138001
+
+Customer ID: 4811
+Amount: 170
+Minute: 2026-12-02 07:13:00
+Order ID: 140000
+Order ID: 140001
+
+Customer ID: 7167
+Amount: 8692
+Minute: 2026-12-02 07:46:00
+Order ID: 141000
+Order ID: 141001
+
+Customer ID: 5847
+Amount: 1630
+Minute: 2026-12-02 08:53:00
+Order ID: 143000
+Order ID: 143001
+
+Customer ID: 3816
+Amount: 6583
+Minute: 2026-12-02 09:26:00
+Order ID: 144000
+Order ID: 144001
+
+Customer ID: 3328
+Amount: 1052
+Minute: 2026-12-02 10:33:00
+Order ID: 146000
+Order ID: 146001
+
+Customer ID: 3818
+Amount: 6767
+Minute: 2026-12-02 11:06:00
+Order ID: 147000
+Order ID: 147001
+
+Customer ID: 2732
+Amount: 2284
+Minute: 2026-12-02 12:13:00
+Order ID: 149000
+Order ID: 149001
+
+========================================
+Total duplicate orders: 33

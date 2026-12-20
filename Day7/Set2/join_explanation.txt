@@ -1,0 +1,39 @@
+DAY 7 – SET 2: BANK LOAN PORTFOLIO
+
+1. INNER JOIN
+Returns only matching rows from both tables.
+Used to combine loans, customers and branches.
+
+2. LEFT JOIN
+Returns all records from the left table and matching records
+from the right table.
+Used to find branches with no loans.
+
+3. SELF JOIN / RELATED CUSTOMER JOIN
+Used to compare customer records with borrower and guarantor
+relationships.
+
+4. CORRELATED SUBQUERY
+A subquery that refers to a column from the outer query.
+Used to compare customer loan exposure with branch averages.
+
+5. UNCORRELATED SUBQUERY
+Runs independently of the outer query.
+Used to compare loans against the overall average loan amount.
+
+6. EXISTS
+Checks whether matching rows exist.
+
+7. NOT EXISTS
+Checks that matching rows do not exist.
+Used to find customers with no recent repayments.
+
+8. NESTED SUBQUERY
+A query inside another query.
+Used to find branches whose highest loan is above the
+bank-wide average of branch maximums.
+
+JOIN vs SUBQUERY
+JOIN is useful when columns from related tables are required.
+Subqueries are useful when filtering depends on aggregated
+or calculated values.
