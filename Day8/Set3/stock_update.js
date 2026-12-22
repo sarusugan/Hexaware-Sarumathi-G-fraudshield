@@ -1,68 +1,61 @@
-use("RetailReservationDB");
+/*
+Day 8 Set 3 - Task 5
+MongoDB 8.0 single-document atomic stock reservation using $inc.
+Run in mongosh. This example changes one product document only.
+*/
+const retailDb = db.getSiblingDB("RetailInventoryReservationLab");
+const products = retailDb.products;
 
-// Sample products collection
-db.products.drop();
+products.createIndex({ productId: 1 }, { unique: true });
 
-db.products.insertMany([
-    {
-        product_id: 1,
-        product_name: "Laptop",
-        category: "Electronics",
-        stock: 20
-    },
-    {
-        product_id: 2,
-        product_name: "Mobile",
-        category: "Electronics",
-        stock: 15
-    },
-    {
-        product_id: 3,
-        product_name: "Headphones",
-        category: "Electronics",
-        stock: 8
+products.updateOne(
+  { productId: 100 },
+  {
+    $setOnInsert: {
+      productId: 100,
+      productName: "Wireless Mouse",
+      category: "Electronics",
+      stockQuantity: 40,
+      unitPrice: NumberDecimal("799.00")
     }
-]);
+  },
+  { upsert: true }
+);
 
-// Check stock before reservation
-db.products.find();
+const productId = 100;
+const reserveQuantity = 2;
 
-// Reserve 2 laptops using an atomic update
-const result = db.products.updateOne(
-    {
-        product_id: 1,
-        stock: { $gte: 2 }
-    },
-    {
-        $inc: { stock: -2 }
-    }
+// One-document conditional update is atomic.
+// The predicate ensures the stock cannot become negative.
+const result = products.updateOne(
+  {
+    productId,
+    stockQuantity: { $gte: reserveQuantity }
+  },
+  {
+    $inc: { stockQuantity: -reserveQuantity },
+    $set: { lastStockUpdate: new Date() }
+  }
 );
 
 if (result.modifiedCount === 1) {
-    print("Stock reserved successfully.");
+  print("Stock reservation successful.");
 } else {
-    print("Insufficient stock or product not found.");
+  print("Stock reservation failed: product missing or insufficient stock.");
 }
 
-// Check stock after reservation
-db.products.find(
-    { product_id: 1 }
-);
+print("\nProduct after update:");
+products.findOne({ productId }, { _id: 0 }).forEach
+  ? printjson(products.findOne({ productId }, { _id: 0 }))
+  : printjson(products.findOne({ productId }, { _id: 0 }));
 
-// Try reserving more stock than available
-const failedResult = db.products.updateOne(
-    {
-        product_id: 3,
-        stock: { $gte: 100 }
-    },
-    {
-        $inc: { stock: -100 }
-    }
-);
+/*
+Why no multi-document transaction here?
+A single MongoDB document update is atomic. If the operation only decrements
+one product's stock, a conditional $inc is sufficient.
 
-if (failedResult.modifiedCount === 0) {
-    print("Insufficient stock. Stock was not changed.");
-}
-
-// Verify product stock
-db.products.find();
+Use a multi-document transaction if one business operation must atomically
+change multiple product documents and also create an order and order-line
+documents, or update other documents that must commit/abort together.
+Transactions add coordination, conflict handling and commit overhead.
+*/

@@ -1,70 +1,74 @@
+-- DAY 5 - SET 3
+-- SAMPLE DATA INSERTION
 
-USE HospitalDB;
+USE HospitalRecordsDB;
+GO
 
--- 1. DEPARTMENTS
-INSERT INTO Department VALUES
-(1, 'Cardiology'),
-(2, 'Neurology'),
-(3, 'Orthopaedics'),
-(4, 'Paediatrics'),
-(5, 'General Medicine');
-
--- 2. PATIENTS
-INSERT INTO Patient
-(PatientID, PatientName, Phone, DateOfBirth)
+-- PATIENT DATA
+INSERT INTO dbo.Patient (PatientName, Address)
 VALUES
-(1, 'Arun', '9000000001', '1990-05-10'),
-(2, 'Priya', '9000000002', '1985-08-12'),
-(3, 'Kumar', '9000000003', '1995-02-15'),
-(4, 'Divya', '9000000004', '2000-04-20'),
-(5, 'Ravi', '9000000005', '1978-11-25'),
-(6, 'Meena', '9000000006', '1992-07-18'),
-(7, 'Siva', '9000000007', '1988-09-09'),
-(8, 'Anu', '9000000008', '2001-01-30'),
-(9, 'Manoj', '9000000009', '1982-06-14'),
-(10, 'Lakshmi', '9000000010', '1998-12-05');
+(N'Arun Kumar', N'Chennai'),
+(N'Priya S', N'Coimbatore'),
+(N'Karthik R', N'Salem'),
+(N'Meena Devi', N'Tiruchirappalli'),
+(N'Rahul M', N'Madurai');
+GO
 
--- 3. DOCTORS
-INSERT INTO Doctor VALUES
-(1, 'Dr. Raj', 1),
-(2, 'Dr. Meera', 2),
-(3, 'Dr. Kumar', 3),
-(4, 'Dr. Anitha', 4),
-(5, 'Dr. Suresh', 5);
-
--- 4. VISITS
-INSERT INTO Visit
-(VisitID, PatientID, DoctorID, VisitDate, Status)
+-- DEPARTMENT DATA
+INSERT INTO dbo.Department (DepartmentName)
 VALUES
-(1, 1, 1, '2026-11-05', 'Open'),
-(2, 2, 2, '2026-11-10', 'Completed'),
-(3, 3, 3, '2026-11-15', 'Open'),
-(4, 4, 4, '2026-12-01', 'Completed'),
-(5, 5, 5, '2026-12-05', 'Open'),
-(6, 6, 1, '2026-10-12', 'Completed'),
-(7, 7, 2, '2026-10-18', 'Open'),
-(8, 8, 3, '2026-09-20', 'Completed'),
-(9, 9, 4, '2026-09-25', 'Open'),
-(10, 10, 5, '2026-08-10', 'Completed');
+(N'Cardiology'),
+(N'Orthopaedics'),
+(N'Dermatology');
+GO
 
--- 5. BILLING
-INSERT INTO PatientBilling
-(BillID, VisitID, BillAmount, PaymentStatus)
+-- DOCTOR DATA
+INSERT INTO dbo.Doctor (DoctorName, DepartmentID)
 VALUES
-(1, 1, 1500, 'Pending'),
-(2, 2, 2000, 'Paid'),
-(3, 3, 1200, 'Pending'),
-(4, 4, 2500, 'Paid'),
-(5, 5, 1800, 'Pending'),
-(6, 6, 3000, 'Paid'),
-(7, 7, 1700, 'Pending'),
-(8, 8, 2200, 'Paid'),
-(9, 9, 1400, 'Pending'),
-(10, 10, 1900, 'Paid');
+(N'Dr. Anand', 1),
+(N'Dr. Lakshmi', 1),
+(N'Dr. Suresh', 2),
+(N'Dr. Divya', 2),
+(N'Dr. Kumar', 3);
+GO
 
--- VERIFY RECORDS
-SELECT * FROM Patient;
-SELECT * FROM Department;
-SELECT * FROM Doctor;
-SELECT * FROM Visit;
-SELECT * FROM PatientBilling;
+-- VISIT DATA
+INSERT INTO dbo.Visit
+(
+    PatientID,
+    DoctorID,
+    VisitDate,
+    Diagnosis,
+    Prescription
+)
+VALUES
+(1, 1, '2026-12-02', N'Hypertension', N'Monitor blood pressure'),
+(2, 2, '2026-12-04', N'Chest discomfort', N'Follow-up advised'),
+(3, 3, '2026-11-10', N'Knee pain', N'Physiotherapy'),
+(4, 4, '2026-10-18', N'Back pain', N'Exercise and review'),
+(5, 5, '2026-12-12', N'Skin allergy', N'Topical medication'),
+(1, 3, '2026-09-21', N'Shoulder pain', N'Review after two weeks'),
+(2, 5, '2026-08-15', N'Dermatitis', N'Skin care advice'),
+(3, 1, '2026-12-19', N'Blood pressure review', N'Continue monitoring');
+GO
+
+-- BILLING DATA
+INSERT INTO dbo.Billing (VisitID, BillAmount)
+VALUES
+(1, 750.00),
+(2, 1200.00),
+(3, 600.00),
+(4, 850.00),
+(5, 500.00),
+(6, 950.00),
+(7, 650.00),
+(8, 700.00);
+GO
+
+-- DISPLAY ALL RECORDS
+SELECT * FROM dbo.Patient;
+SELECT * FROM dbo.Department;
+SELECT * FROM dbo.Doctor;
+SELECT * FROM dbo.Visit;
+SELECT * FROM dbo.Billing;
+GO

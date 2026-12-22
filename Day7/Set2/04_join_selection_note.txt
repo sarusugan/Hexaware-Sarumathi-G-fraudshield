@@ -1,0 +1,52 @@
+DAY 7 - SET 2: BANK LOAN PORTFOLIO
+JOIN-SELECTION NOTE
+
+1. INNER JOIN
+Use INNER JOIN when a result should include only records with matching related rows.
+Examples:
+- Loan details with customer, branch and loan officer (Q5).
+- Guarantor and borrower identity details (Q3).
+The matching foreign-key relationships ensure the related names are available.
+
+2. LEFT JOIN
+Use LEFT JOIN when every row from the left table must remain, even when no related row exists.
+Examples:
+- Branches with no loans (Q4): keep every branch, then filter LoanID IS NULL.
+- Customer exposure (Q6): include customers with no loans and show zero using COALESCE.
+- Last repayment lookup in MongoDB is analogous to preserving a loan even if it has no repayment.
+
+3. SELF JOIN / SELF-RELATIONSHIP
+A self join joins a table to itself when rows have a relationship within the same entity.
+In this assignment, a customer can be both a guarantor for another customer's loan and a borrower on their own loan. The Guarantors table points to Customers, while Loans also points to Customers. Joining both customer roles exposes the guarantor and borrower names. EXISTS confirms that the guarantor customer has at least one loan of their own.
+
+4. FULL OUTER JOIN
+The assignment's bank scenario does not require a particular FULL OUTER JOIN report. It is useful for reconciliation when all rows from two sources must be retained, including unmatched rows. Example:
+SELECT l.LoanID,r.RepaymentID
+FROM dbo.Loans l
+FULL OUTER JOIN dbo.Repayments r ON r.LoanID=l.LoanID;
+With the enforced foreign key, repayment rows always have a loan; loans without repayments are still shown.
+
+5. Correlated and uncorrelated subqueries
+- Correlated: Q7 compares each customer’s branch exposure with the average exposure for that same branch. The subquery refers to the outer BranchID.
+- Uncorrelated: Q8 compares each customer’s exposure with one overall average. The subquery does not refer to the outer row.
+
+6. EXISTS and NOT EXISTS
+Q9 uses EXISTS to require at least one loan for a customer. NOT EXISTS excludes customers who have any repayment in the last 60 days. The date is evaluated relative to 22-Dec-2026 so the sample results remain repeatable.
+
+7. Nested subquery
+Q10 calculates each branch's maximum loan, then calculates the average of those branch maximums, and returns branches whose maximum is greater than that average.
+
+8. Ten business questions included in advanced_reports.sql
+Q1 Loans overdue by more than three monthly periods.
+Q2 Customers with loans in more than one branch.
+Q3 Guarantors who are also borrowers.
+Q4 Branches with no loans.
+Q5 Loan details with customer, branch and officer names.
+Q6 Total exposure per customer, including customers without loans.
+Q7 Customer exposure above the average for the same branch (correlated).
+Q8 Customer exposure above the bank-wide customer average (uncorrelated).
+Q9 Customers with a loan but no repayment in the last 60 days.
+Q10 Branches whose highest loan exceeds the bank-wide average of branch maximums.
+
+9. Assumption for overdue instalments
+The practice schema does not contain a scheduled instalment calendar or a separate loan due-date table. Q1 therefore uses whole monthly periods since the most recent repayment (or loan date if no repayment exists) as a practical proxy for missed instalments. In a production system, overdue instalments should be calculated from the contractual repayment schedule and actual allocation of each payment.

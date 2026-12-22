@@ -1,0 +1,51 @@
+DAY 8 - SET 2: AIRLINE SEAT BOOKING
+Short explanation of observed behaviour
+SQL Server 2025 and MongoDB 8.0
+
+1. ATOMIC BOOKING TRANSACTION
+The booking transaction checks that the flight seat exists and is AVAILABLE,
+checks the passenger and fare, inserts the booking row, and changes the seat
+status to BOOKED in one SQL Server transaction. If any step fails, CATCH rolls
+back the transaction. Therefore a booking row cannot be committed without the
+corresponding seat update.
+
+The UQ_Booking_FlightSeat unique constraint prevents duplicate booking records
+for the same flight and seat. The seat row is also protected during the check
+and update by UPDLOCK and HOLDLOCK.
+
+2. TWO-SESSION TEST - READ COMMITTED
+READ COMMITTED prevents dirty reads, but by itself it does not guarantee that
+a separate availability check and later insert form one protected operation.
+The supplied demonstration uses UPDLOCK,HOLDLOCK on the seat lookup inside the
+transaction. Session A reserves the seat and holds the lock until commit.
+Session B waits. When A commits, B resumes and finds the seat is no longer
+AVAILABLE, so B rolls back. Only one booking succeeds.
+
+3. TWO-SESSION TEST - SERIALIZABLE
+SERIALIZABLE provides the strongest SQL Server isolation level. It protects
+the searched key range for the transaction, so another session cannot insert
+or change a row in a way that would invalidate the first transaction's
+predicate. Session B waits while Session A holds the relevant range lock.
+After A commits, B resumes and sees the seat is already booked. Only one
+booking succeeds.
+
+4. RANK AND DENSE_RANK
+Both functions give equal rank to passengers with the same fare:
+- RANK: 5200, 5200, 4500 -> 1, 1, 3 (rank gap after tie)
+- DENSE_RANK: 5200, 5200, 4500 -> 1, 1, 2 (no rank gap)
+
+The CTE version adds SUM(Fare) OVER (PARTITION BY FlightID ...), which computes
+the running total of confirmed booking revenue for each flight in booking order.
+
+5. MONGODB TRANSACTION
+The MongoDB script starts a session transaction, conditionally updates the seat
+document from AVAILABLE to BOOKED, and inserts a booking document. Both changes
+commit together. If the seat cannot be claimed or the booking insert fails, the
+transaction aborts and the seat update is rolled back.
+
+6. MONGODB REQUIREMENT AND COST
+Multi-document transactions require a replica set or sharded cluster. They add
+coordination, conflict detection, replication/commit work and latency compared
+with a single-document atomic operation. Keep the transaction short. The
+conditional update of the seat document is itself atomic; the transaction is
+needed here because the seat document and booking document must stay consistent.

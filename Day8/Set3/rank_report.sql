@@ -1,90 +1,109 @@
-USE RetailReservationDB;
+/*
+Day 8 Set 3 - Tasks 2, 3 and 4
+Task 2: correlated subquery - products with stock below category average.
+Task 3: CTE + ROW_NUMBER/PARTITION BY - top three products by sales per category.
+Task 4: LEAD/LAG - month-on-month sales change per product.
+*/
+USE RetailInventoryReservationLab;
+GO
 
--- Q1. Products with stock below their category average
+/* TASK 2: Correlated subquery */
 SELECT
-    p.product_id,
-    p.product_name,
-    p.category,
-    p.stock
-FROM Products p
-WHERE p.stock < (
-    SELECT AVG(p2.stock)
-    FROM Products p2
-    WHERE p2.category = p.category
-);
+    p.ProductID,
+    p.ProductName,
+    c.CategoryName,
+    p.StockQuantity,
+    CAST(
+      (SELECT AVG(CAST(p2.StockQuantity AS DECIMAL(18,2)))
+       FROM dbo.Product AS p2
+       WHERE p2.CategoryID=p.CategoryID)
+      AS DECIMAL(10,2)
+    ) AS CategoryAverageStock
+FROM dbo.Product AS p
+JOIN dbo.Category AS c ON c.CategoryID=p.CategoryID
+WHERE p.StockQuantity <
+    (SELECT AVG(CAST(p2.StockQuantity AS DECIMAL(18,2)))
+     FROM dbo.Product AS p2
+     WHERE p2.CategoryID=p.CategoryID)
+ORDER BY c.CategoryName,p.StockQuantity;
+GO
 
--- Q2. CTE: Rank products by sales within each category
-WITH ProductSales AS (
+/* TASK 3: Top 3 products by total quantity sold within each category */
+;WITH ProductSales AS
+(
     SELECT
-        p.product_id,
-        p.product_name,
-        p.category,
-        COALESCE(SUM(oi.quantity), 0) AS total_sold
-    FROM Products p
-    LEFT JOIN Order_Items oi
-        ON p.product_id = oi.product_id
-    GROUP BY
-        p.product_id,
-        p.product_name,
-        p.category
+        p.ProductID,
+        p.ProductName,
+        p.CategoryID,
+        c.CategoryName,
+        SUM(ol.Quantity) AS UnitsSold,
+        SUM(ol.Quantity*ol.UnitPrice) AS SalesRevenue
+    FROM dbo.Product p
+    JOIN dbo.Category c ON c.CategoryID=p.CategoryID
+    LEFT JOIN dbo.OrderLine ol ON ol.ProductID=p.ProductID
+    LEFT JOIN dbo.SalesOrder so ON so.OrderID=ol.OrderID AND so.OrderStatus='PAID'
+    GROUP BY p.ProductID,p.ProductName,p.CategoryID,c.CategoryName
 ),
-RankedProducts AS (
-    SELECT
-        product_id,
-        product_name,
-        category,
-        total_sold,
-        ROW_NUMBER() OVER (
-            PARTITION BY category
-            ORDER BY total_sold DESC, product_id
-        ) AS product_rank
+RankedProducts AS
+(
+    SELECT *,
+        ROW_NUMBER() OVER
+          (PARTITION BY CategoryID ORDER BY UnitsSold DESC,ProductID) AS SalesPosition
     FROM ProductSales
 )
-SELECT *
+SELECT CategoryName,ProductID,ProductName,UnitsSold,SalesRevenue,SalesPosition
 FROM RankedProducts
-WHERE product_rank <= 3
-ORDER BY category, product_rank;
+WHERE SalesPosition<=3
+ORDER BY CategoryName,SalesPosition;
+GO
 
-
--- Q3. Monthly sales for each product
-WITH MonthlySales AS (
+/* TASK 4: Monthly sales and month-on-month change for each product.
+   A product/month grid is built so months with no sales appear as zero.
+*/
+;WITH MonthList AS
+(
+    SELECT CAST('2026-09-01' AS DATE) AS SalesMonth
+    UNION ALL
+    SELECT DATEADD(MONTH,1,SalesMonth)
+    FROM MonthList
+    WHERE SalesMonth<'2026-12-01'
+),
+ProductMonthSales AS
+(
     SELECT
-        p.product_id,
-        p.product_name,
-        DATE_FORMAT(o.order_date, '%Y-%m') AS sales_month,
-        SUM(oi.quantity * oi.unit_price) AS monthly_sales
-    FROM Products p
-    JOIN Order_Items oi
-        ON p.product_id = oi.product_id
-    JOIN Orders o
-        ON oi.order_id = o.order_id
-    WHERE o.order_status = 'Completed'
-    GROUP BY
-        p.product_id,
-        p.product_name,
-        DATE_FORMAT(o.order_date, '%Y-%m')
+        p.ProductID,
+        p.ProductName,
+        m.SalesMonth,
+        COALESCE(SUM(ol.Quantity*ol.UnitPrice),0) AS MonthlySales
+    FROM dbo.Product p
+    CROSS JOIN MonthList m
+    LEFT JOIN dbo.SalesOrder so
+      ON so.OrderStatus='PAID'
+     AND so.OrderDate>=m.SalesMonth
+     AND so.OrderDate<DATEADD(MONTH,1,m.SalesMonth)
+    LEFT JOIN dbo.OrderLine ol
+      ON ol.OrderID=so.OrderID AND ol.ProductID=p.ProductID
+    GROUP BY p.ProductID,p.ProductName,m.SalesMonth
+),
+SalesWithPreviousAndNext AS
+(
+    SELECT *,
+        LAG(MonthlySales) OVER
+          (PARTITION BY ProductID ORDER BY SalesMonth) AS PreviousMonthSales,
+        LEAD(MonthlySales) OVER
+          (PARTITION BY ProductID ORDER BY SalesMonth) AS NextMonthSales
+    FROM ProductMonthSales
 )
 SELECT
-    product_id,
-    product_name,
-    sales_month,
-    monthly_sales,
-
-    LAG(monthly_sales) OVER (
-        PARTITION BY product_id
-        ORDER BY sales_month
-    ) AS previous_month_sales,
-
-    LEAD(monthly_sales) OVER (
-        PARTITION BY product_id
-        ORDER BY sales_month
-    ) AS next_month_sales,
-
-    monthly_sales -
-    LAG(monthly_sales) OVER (
-        PARTITION BY product_id
-        ORDER BY sales_month
-    ) AS month_on_month_change
-
-FROM MonthlySales
-ORDER BY product_id, sales_month;
+    ProductID,
+    ProductName,
+    SalesMonth,
+    MonthlySales,
+    PreviousMonthSales,
+    MonthlySales-PreviousMonthSales AS ChangeFromPreviousMonth,
+    NextMonthSales,
+    NextMonthSales-MonthlySales AS ChangeToNextMonth
+FROM SalesWithPreviousAndNext
+ORDER BY ProductID,SalesMonth
+OPTION (MAXRECURSION 12);
+GO

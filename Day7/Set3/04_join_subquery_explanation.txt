@@ -1,0 +1,46 @@
+DAY 7 - SET 3: RETAIL RETURNS AND REFUNDS
+JOIN AND SUBQUERY CHOICE EXPLANATION
+
+JOIN TYPES
+1. INNER JOIN
+Used when a report requires matching records from related tables:
+- Return details with customer, product and store.
+- Refund transaction details with return, sale, customer, product and store.
+Only records with valid relationships are returned.
+
+2. LEFT JOIN
+Used when all rows from the left-side entity must remain even when no related record exists:
+- Refund totals by region includes stores even when they have no refund.
+- Product and store summaries preserve products/stores with no return/refund where appropriate.
+
+3. SELF JOIN
+Employees.ManagerID refers to Employees.EmployeeID. The Employees table is joined to itself to show employee and manager names. LEFT JOIN keeps top-level managers whose ManagerID is NULL.
+
+4. IN
+Used to identify customers whose IDs appear in the return-customer subquery.
+
+5. NOT IN and NULL pitfall
+If a NOT IN subquery returns a NULL, SQL Server cannot determine whether a value differs from every member of the set. The predicate becomes UNKNOWN and can return no rows. The SQL script demonstrates this by adding a NULL to the subquery list. NOT EXISTS is the safe alternative because it checks for a matching row.
+
+6. NOT EXISTS
+Used to find customers who have a return with no corresponding refund. It is also used to find products without any return.
+
+7. ANY and ALL
+The queries compare each store's refund total with other stores in the same region:
+- > ANY means greater than at least one other store's refund total.
+- > ALL means greater than every other store's refund total.
+The current store is excluded from the comparison subquery.
+
+NESTED SUBQUERIES
+- Nested query 1 finds the second-highest distinct product refund total.
+- Nested query 2 finds stores whose refund total exceeds the average total across stores with refund activity.
+
+MONGODB $LOOKUP COMPARISON
+MongoDB pipeline 1 joins returns-feedback documents with product and customer collections to provide a customer/product context for each feedback/return record.
+Pipeline 2 joins returns-feedback documents with refund records and preserves feedback without a refund.
+Pipeline 3 groups feedback/return documents by store and uses $lookup to attach store information and summarise feedback/return counts.
+
+SQL Server JOIN vs MongoDB $lookup
+- SQL Server JOIN is used across normalized relational tables with primary and foreign keys. It is suitable for transactional data and strongly enforced relationships.
+- MongoDB $lookup performs a left-outer join-like operation between collections in an aggregation pipeline. It is useful when document data is stored separately but needs to be combined for reporting.
+- Embedding is often useful when child data is small, bounded and usually read with its parent. Referencing plus $lookup is preferable when child records grow independently, are shared, or need separate updates.

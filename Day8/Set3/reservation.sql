@@ -1,114 +1,148 @@
-USE RetailReservationDB;
+/*
+Day 8 Set 3 - Task 1
+Atomic inventory reservation:
+  - decrement stock
+  - insert order
+  - insert order lines
+  - demonstrate rollback when stock is insufficient
+Run 00_setup.sql first.
+*/
+USE RetailInventoryReservationLab;
+GO
+SET NOCOUNT ON;
+GO
 
-DELIMITER //
+/* SUCCESSFUL RESERVATION */
+DECLARE
+    @CustomerName NVARCHAR(100)=N'Practice Customer',
+    @ProductA INT=100,
+    @ProductB INT=101,
+    @QtyA INT=2,
+    @QtyB INT=1,
+    @OrderID BIGINT,
+    @PriceA DECIMAL(12,2),
+    @PriceB DECIMAL(12,2);
 
-CREATE PROCEDURE ReserveStock(
-    IN p_customer_id INT,
-    IN p_product1 INT,
-    IN p_quantity1 INT,
-    IN p_product2 INT,
-    IN p_quantity2 INT
-)
-BEGIN
-    DECLARE v_stock1 INT;
-    DECLARE v_stock2 INT;
-    DECLARE v_price1 DECIMAL(10,2);
-    DECLARE v_price2 DECIMAL(10,2);
-    DECLARE v_total DECIMAL(12,2);
-    DECLARE v_order_id INT;
+BEGIN TRY
+    BEGIN TRANSACTION;
 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
+    -- Lock products while checking and reserving their stock.
+    SELECT @PriceA=UnitPrice
+    FROM dbo.Product WITH (UPDLOCK,HOLDLOCK)
+    WHERE ProductID=@ProductA AND StockQuantity>=@QtyA;
 
-    START TRANSACTION;
+    IF @PriceA IS NULL
+        THROW 53001, 'Product A is missing or has insufficient stock.', 1;
 
-    -- Lock and check first product
-    SELECT stock, price
-    INTO v_stock1, v_price1
-    FROM Products
-    WHERE product_id = p_product1
-    FOR UPDATE;
+    SELECT @PriceB=UnitPrice
+    FROM dbo.Product WITH (UPDLOCK,HOLDLOCK)
+    WHERE ProductID=@ProductB AND StockQuantity>=@QtyB;
 
-    -- Lock and check second product
-    SELECT stock, price
-    INTO v_stock2, v_price2
-    FROM Products
-    WHERE product_id = p_product2
-    FOR UPDATE;
+    IF @PriceB IS NULL
+        THROW 53002, 'Product B is missing or has insufficient stock.', 1;
 
-    -- Validate quantities and available stock
-    IF p_quantity1 <= 0 OR p_quantity2 <= 0 THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Quantity must be greater than zero';
-    END IF;
+    UPDATE dbo.Product SET StockQuantity=StockQuantity-@QtyA WHERE ProductID=@ProductA;
+    IF @@ROWCOUNT<>1 THROW 53003, 'Could not reserve Product A.', 1;
 
-    IF v_stock1 < p_quantity1 OR v_stock2 < p_quantity2 THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Insufficient stock';
-    END IF;
+    UPDATE dbo.Product SET StockQuantity=StockQuantity-@QtyB WHERE ProductID=@ProductB;
+    IF @@ROWCOUNT<>1 THROW 53004, 'Could not reserve Product B.', 1;
 
-    SET v_total =
-        (v_price1 * p_quantity1) +
-        (v_price2 * p_quantity2);
+    INSERT dbo.SalesOrder(CustomerName,OrderStatus)
+    VALUES(@CustomerName,'RESERVED');
+    SET @OrderID=SCOPE_IDENTITY();
 
-    -- Decrease stock
-    UPDATE Products
-    SET stock = stock - p_quantity1
-    WHERE product_id = p_product1;
-
-    UPDATE Products
-    SET stock = stock - p_quantity2
-    WHERE product_id = p_product2;
-
-    -- Insert order
-    INSERT INTO Orders
-    (customer_id, order_date, order_status, total_amount)
+    INSERT dbo.OrderLine(OrderID,ProductID,Quantity,UnitPrice)
     VALUES
-    (p_customer_id, CURDATE(), 'Reserved', v_total);
+      (@OrderID,@ProductA,@QtyA,@PriceA),
+      (@OrderID,@ProductB,@QtyB,@PriceB);
 
-    SET v_order_id = LAST_INSERT_ID();
+    COMMIT TRANSACTION;
+    PRINT CONCAT('Reservation committed. Order ID: ',@OrderID);
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+    PRINT CONCAT('Reservation failed and was rolled back: ',ERROR_MESSAGE());
+END CATCH;
+GO
 
-    -- Insert order lines
-    INSERT INTO Order_Items
-    (order_id, product_id, quantity, unit_price)
-    VALUES
-    (v_order_id, p_product1, p_quantity1, v_price1);
+-- Verify the successful order, order lines and stock.
+SELECT so.OrderID,so.OrderDate,so.CustomerName,so.OrderStatus,
+       p.ProductName,ol.Quantity,ol.UnitPrice,
+       CAST(ol.Quantity*ol.UnitPrice AS DECIMAL(14,2)) AS LineTotal
+FROM dbo.SalesOrder so
+JOIN dbo.OrderLine ol ON ol.OrderID=so.OrderID
+JOIN dbo.Product p ON p.ProductID=ol.ProductID
+WHERE so.CustomerName=N'Practice Customer'
+ORDER BY so.OrderID,ol.OrderLineID;
 
-    INSERT INTO Order_Items
-    (order_id, product_id, quantity, unit_price)
-    VALUES
-    (v_order_id, p_product2, p_quantity2, v_price2);
+SELECT ProductID,ProductName,StockQuantity
+FROM dbo.Product WHERE ProductID IN (100,101);
+GO
 
-    COMMIT;
-END//
+/* FAILURE TEST: deliberately request more units than available.
+   Both products are checked before changes; then a forced stock failure is
+   raised after the first product decrement to prove rollback of earlier work.
+*/
+DECLARE
+    @FailProductA INT=100,
+    @FailProductB INT=103,
+    @FailQtyA INT=3,
+    @FailQtyB INT=999999,
+    @BeforeA INT,
+    @BeforeB INT,
+    @AfterA INT,
+    @AfterB INT,
+    @FailOrderID BIGINT;
 
-DELIMITER ;
+SELECT @BeforeA=StockQuantity FROM dbo.Product WHERE ProductID=@FailProductA;
+SELECT @BeforeB=StockQuantity FROM dbo.Product WHERE ProductID=@FailProductB;
 
--- Check stock before reservation
-SELECT * FROM Products;
+BEGIN TRY
+    BEGIN TRANSACTION;
 
--- Successful reservation
-CALL ReserveStock(1, 1, 2, 3, 1);
+    -- Reserve the first product successfully.
+    UPDATE dbo.Product WITH (UPDLOCK,HOLDLOCK)
+       SET StockQuantity=StockQuantity-@FailQtyA
+       WHERE ProductID=@FailProductA AND StockQuantity>=@FailQtyA;
 
--- Verify stock after reservation
-SELECT * FROM Products;
+    IF @@ROWCOUNT<>1 THROW 53010, 'First product has insufficient stock.', 1;
 
--- Verify order
-SELECT * FROM Orders;
+    -- This second decrement intentionally cannot satisfy the stock predicate.
+    UPDATE dbo.Product WITH (UPDLOCK,HOLDLOCK)
+       SET StockQuantity=StockQuantity-@FailQtyB
+       WHERE ProductID=@FailProductB AND StockQuantity>=@FailQtyB;
 
--- Verify order lines
-SELECT * FROM Order_Items;
+    IF @@ROWCOUNT<>1 THROW 53011, 'DELIBERATE INSUFFICIENT STOCK: second product cannot be reserved.', 1;
 
--- Insufficient stock test
--- Product 8 has only 5 units, but we request 100.
--- This call should fail and roll back.
-CALL ReserveStock(2, 8, 100, 3, 1);
+    INSERT dbo.SalesOrder(CustomerName,OrderStatus)
+    VALUES(N'Rollback Test Customer','RESERVED');
+    SET @FailOrderID=SCOPE_IDENTITY();
 
--- Check stock and orders after failure.
--- Stock should remain unchanged for the failed transaction.
-SELECT * FROM Products;
-SELECT * FROM Orders;
-SELECT * FROM Order_Items;
+    INSERT dbo.OrderLine(OrderID,ProductID,Quantity,UnitPrice)
+    SELECT @FailOrderID,ProductID,@FailQtyA,UnitPrice
+    FROM dbo.Product WHERE ProductID=@FailProductA;
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+    PRINT CONCAT('EXPECTED FAILURE TEST: ',ERROR_MESSAGE());
+END CATCH;
+
+SELECT @AfterA=StockQuantity FROM dbo.Product WHERE ProductID=@FailProductA;
+SELECT @AfterB=StockQuantity FROM dbo.Product WHERE ProductID=@FailProductB;
+
+SELECT
+    @BeforeA AS ProductAStockBefore,
+    @AfterA AS ProductAStockAfter,
+    @BeforeB AS ProductBStockBefore,
+    @AfterB AS ProductBStockAfter,
+    CASE WHEN @BeforeA=@AfterA AND @BeforeB=@AfterB
+         THEN 'PASS - insufficient-stock rollback restored all stock'
+         ELSE 'FAIL - stock changed'
+    END AS RollbackEvidence;
+
+SELECT COUNT(*) AS FailedOrderRows
+FROM dbo.SalesOrder
+WHERE CustomerName=N'Rollback Test Customer';
+GO

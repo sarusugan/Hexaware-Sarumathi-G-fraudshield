@@ -1,19 +1,45 @@
+-- DAY 5 - SET 3 - TASK 3
+-- ALTER TABLE OPERATIONS
 
-USE HospitalDB;
+USE HospitalRecordsDB;
+GO
 
--- 1. Add insurance_id to Patient
-ALTER TABLE Patient
-ADD COLUMN insurance_id VARCHAR(30);
+-- 1. ADD INSURANCE_ID COLUMN
+ALTER TABLE dbo.Patient
+ADD insurance_id NVARCHAR(40) NULL;
+GO
 
--- 2. Rename Billing table
-ALTER TABLE Billing
-RENAME TO PatientBilling;
+-- VERIFY NEW COLUMN
+SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'Patient';
+GO
 
--- 3. Drop the foreign key constraint
-ALTER TABLE PatientBilling
-DROP FOREIGN KEY billing_ibfk_1;
+-- 2. RENAME BILLING TABLE TO VISITBILLING
+EXEC sys.sp_rename
+    'dbo.Billing',
+    'VisitBilling';
+GO
 
--- 4. Verify changes
-DESCRIBE Patient;
-SHOW TABLES;
-SHOW CREATE TABLE PatientBilling;
+-- VERIFY TABLE RENAME
+SELECT TABLE_NAME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = 'dbo';
+GO
+
+-- 3. ADD A TEMPORARY CHECK CONSTRAINT
+ALTER TABLE dbo.Visit
+ADD CONSTRAINT CK_Visit_TempDemo
+CHECK (VisitID > 0);
+GO
+
+-- DROP THE TEMPORARY CONSTRAINT
+ALTER TABLE dbo.Visit
+DROP CONSTRAINT CK_Visit_TempDemo;
+GO
+
+-- VERIFY REMAINING CHECK CONSTRAINTS
+SELECT name
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID('dbo.Visit');
+GO

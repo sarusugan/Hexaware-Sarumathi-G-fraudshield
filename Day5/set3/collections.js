@@ -1,95 +1,206 @@
+// DAY 5 - SET 3 - TASK 5
+// HOSPITAL CLINICAL NOTES - MONGODB
 
+// 1. SELECT DATABASE
+const hospitalDB = db.getSiblingDB("HospitalClinicalDB");
 
-// HOSPITAL CLINICAL NOTES
+// 2. CREATE COLLECTION WITH JSON SCHEMA VALIDATION
+if (!hospitalDB.getCollectionNames().includes("clinical_notes")) {
 
-use("HospitalDB");
+    hospitalDB.createCollection("clinical_notes", {
 
-// 1. CREATE CLINICAL NOTES COLLECTION
-if (!db.getCollectionNames().includes("ClinicalNotes")) {
-    db.createCollection("ClinicalNotes", {
         validator: {
             $jsonSchema: {
+
                 bsonType: "object",
-                required: ["patientId", "diagnosis"],
+
+                required: [
+                    "noteId",
+                    "patientId",
+                    "visitId",
+                    "diagnosis",
+                    "noteDate",
+                    "noteType"
+                ],
+
                 properties: {
+
+                    noteId: {
+                        bsonType: "int"
+                    },
+
                     patientId: {
                         bsonType: "int"
                     },
+
+                    visitId: {
+                        bsonType: "int"
+                    },
+
                     diagnosis: {
                         bsonType: "string"
                     },
+
+                    noteDate: {
+                        bsonType: "date"
+                    },
+
+                    noteType: {
+                        bsonType: "string",
+                        enum: ["Consultation", "FollowUp"]
+                    },
+
                     symptoms: {
                         bsonType: "array",
-                        items: { bsonType: "string" }
+                        items: {
+                            bsonType: "string"
+                        }
                     },
-                    treatment: {
+
+                    prescriptionDetails: {
                         bsonType: "string"
                     },
-                    followUp: {
+
+                    observations: {
                         bsonType: "object"
                     },
-                    doctorNotes: {
+
+                    followUp: {
                         bsonType: "string"
                     }
                 }
             }
-        }
+        },
+
+        validationLevel: "strict",
+        validationAction: "error"
     });
 }
 
-// 2. INSERT DOCUMENTS WITH DIFFERENT STRUCTURES
-db.ClinicalNotes.insertMany([
+// 3. INSERT DOCUMENTS WITH TWO DIFFERENT SHAPES
+
+hospitalDB.clinical_notes.insertMany([
+
+    // CONSULTATION DOCUMENT
     {
-        patientId: 1,
+        noteId: NumberInt(1),
+        patientId: NumberInt(1),
+        visitId: NumberInt(1),
+
         diagnosis: "Hypertension",
-        symptoms: ["Headache", "Dizziness"],
-        treatment: "Blood pressure medication",
-        doctorNotes: "Monitor blood pressure regularly"
+
+        noteDate: ISODate("2026-12-02T09:00:00Z"),
+
+        noteType: "Consultation",
+
+        symptoms: [
+            "Headache",
+            "Dizziness"
+        ],
+
+        prescriptionDetails:
+            "Monitor blood pressure and follow medical advice"
     },
+
+    // CONSULTATION DOCUMENT
     {
-        patientId: 2,
-        diagnosis: "Migraine",
-        symptoms: ["Severe headache", "Nausea"],
-        followUp: {
-            required: true,
-            date: new Date("2027-01-05"),
-            instructions: "Review symptoms"
-        }
+        noteId: NumberInt(2),
+        patientId: NumberInt(2),
+        visitId: NumberInt(2),
+
+        diagnosis: "Chest discomfort",
+
+        noteDate: ISODate("2026-12-04T10:30:00Z"),
+
+        noteType: "Consultation",
+
+        symptoms: [
+            "Mild chest discomfort"
+        ],
+
+        prescriptionDetails:
+            "Follow-up advised"
     },
+
+    // FOLLOW-UP DOCUMENT
     {
-        patientId: 3,
-        diagnosis: "Fracture",
-        symptoms: ["Pain", "Swelling"],
-        treatment: "Cast and rest"
+        noteId: NumberInt(3),
+        patientId: NumberInt(3),
+        visitId: NumberInt(3),
+
+        diagnosis: "Knee pain",
+
+        noteDate: ISODate("2026-11-10T08:45:00Z"),
+
+        noteType: "FollowUp",
+
+        observations: {
+            painLevel: "Mild",
+            mobility: "Improving"
+        },
+
+        followUp: "Continue physiotherapy"
     },
+
+    // FOLLOW-UP DOCUMENT
     {
-        patientId: 4,
-        diagnosis: "Fever",
-        symptoms: ["High temperature"],
-        treatment: "Medication and rest"
+        noteId: NumberInt(4),
+        patientId: NumberInt(4),
+        visitId: NumberInt(4),
+
+        diagnosis: "Back pain",
+
+        noteDate: ISODate("2026-10-18T11:15:00Z"),
+
+        noteType: "FollowUp",
+
+        observations: {
+            painLevel: "Moderate",
+            mobility: "Needs review"
+        },
+
+        followUp: "Review after two weeks"
     },
+
+    // CONSULTATION DOCUMENT
     {
-        patientId: 5,
-        diagnosis: "Diabetes",
-        symptoms: ["Fatigue", "Thirst"],
-        followUp: {
-            required: true,
-            instructions: "Check blood sugar"
-        }
+        noteId: NumberInt(5),
+        patientId: NumberInt(5),
+        visitId: NumberInt(5),
+
+        diagnosis: "Skin allergy",
+
+        noteDate: ISODate("2026-12-12T12:00:00Z"),
+
+        noteType: "Consultation",
+
+        symptoms: [
+            "Itching",
+            "Redness"
+        ],
+
+        prescriptionDetails:
+            "Topical medication as prescribed"
     }
+
 ]);
 
-// 3. DISPLAY ALL CLINICAL NOTES
-db.ClinicalNotes.find();
+// 4. DISPLAY ALL CLINICAL NOTES
+hospitalDB.clinical_notes.find().pretty();
 
-// 4. QUERY BY DIAGNOSIS
-db.ClinicalNotes.find({
-    diagnosis: "Hypertension"
-});
+// 5. QUERY NOTES BY DIAGNOSIS
+hospitalDB.clinical_notes.find(
+    {
+        diagnosis: "Hypertension"
+    }
+).pretty();
 
-// 5. QUERY ALL PATIENTS WITH FEVER
-db.ClinicalNotes.find({
-    diagnosis: "Fever"
-});
-
-print("Hospital clinical notes task completed");
+// 6. QUERY DIAGNOSIS CONTAINING THE WORD PAIN
+hospitalDB.clinical_notes.find(
+    {
+        diagnosis: {
+            $regex: "pain",
+            $options: "i"
+        }
+    }
+).pretty();

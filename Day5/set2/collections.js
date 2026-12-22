@@ -1,52 +1,57 @@
-
 // DAY 5 - SET 2 - TASK 5
 // BANK CUSTOMER ACTIVITY - MONGODB
 
-use("BankAccountsDB");
+// 1. SELECT DATABASE
+use("BankActivityDB");
 
-// 1. CREATE CAPPED COLLECTION
-if (!db.getCollectionNames().includes("CustomerActivity")) {
-    db.createCollection("CustomerActivity", {
+// 2. CREATE CAPPED COLLECTION
+if (!db.getCollectionNames().includes("customer_activity")) {
+    db.createCollection("customer_activity", {
         capped: true,
-        size: 1048576,
-        max: 100
+        size: 100000,
+        max: 1000
     });
 }
 
-// 2. INSERT 20 CUSTOMER ACTIVITY DOCUMENTS
-db.CustomerActivity.insertMany([
-    { activityId: 1, customerId: "CUST001", activity: "Login", activityDate: new Date("2026-12-01T08:00:00Z") },
-    { activityId: 2, customerId: "CUST002", activity: "Login", activityDate: new Date("2026-12-01T09:00:00Z") },
-    { activityId: 3, customerId: "CUST003", activity: "Logout", activityDate: new Date("2026-12-01T10:00:00Z") },
-    { activityId: 4, customerId: "CUST001", activity: "Login", activityDate: new Date("2026-12-02T08:00:00Z") },
-    { activityId: 5, customerId: "CUST004", activity: "Login", activityDate: new Date("2026-12-02T09:00:00Z") },
-    { activityId: 6, customerId: "CUST005", activity: "Transfer", activityDate: new Date("2026-12-02T10:00:00Z") },
-    { activityId: 7, customerId: "CUST001", activity: "Login", activityDate: new Date("2026-12-03T08:00:00Z") },
-    { activityId: 8, customerId: "CUST006", activity: "Login", activityDate: new Date("2026-12-03T09:00:00Z") },
-    { activityId: 9, customerId: "CUST007", activity: "Logout", activityDate: new Date("2026-12-03T10:00:00Z") },
-    { activityId: 10, customerId: "CUST001", activity: "Login", activityDate: new Date("2026-12-04T08:00:00Z") },
-    { activityId: 11, customerId: "CUST008", activity: "Login", activityDate: new Date("2026-12-04T09:00:00Z") },
-    { activityId: 12, customerId: "CUST009", activity: "Transfer", activityDate: new Date("2026-12-04T10:00:00Z") },
-    { activityId: 13, customerId: "CUST001", activity: "Login", activityDate: new Date("2026-12-05T08:00:00Z") },
-    { activityId: 14, customerId: "CUST002", activity: "Logout", activityDate: new Date("2026-12-05T09:00:00Z") },
-    { activityId: 15, customerId: "CUST003", activity: "Login", activityDate: new Date("2026-12-05T10:00:00Z") },
-    { activityId: 16, customerId: "CUST004", activity: "Transfer", activityDate: new Date("2026-12-06T08:00:00Z") },
-    { activityId: 17, customerId: "CUST005", activity: "Login", activityDate: new Date("2026-12-06T09:00:00Z") },
-    { activityId: 18, customerId: "CUST006", activity: "Logout", activityDate: new Date("2026-12-06T10:00:00Z") },
-    { activityId: 19, customerId: "CUST007", activity: "Login", activityDate: new Date("2026-12-07T08:00:00Z") },
-    { activityId: 20, customerId: "CUST008", activity: "Login", activityDate: new Date("2026-12-07T09:00:00Z") }
+// 3. INSERT 20 ACTIVITY DOCUMENTS
+db.customer_activity.insertMany([
+    { customerId: 1, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-01T09:00:00Z") },
+    { customerId: 2, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-01T09:15:00Z") },
+    { customerId: 1, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-02T10:00:00Z") },
+    { customerId: 3, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-02T11:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-03T08:30:00Z") },
+    { customerId: 4, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-03T09:30:00Z") },
+    { customerId: 1, activity: "Login", device: "Tablet", activityDate: new Date("2026-12-04T12:00:00Z") },
+    { customerId: 5, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-04T13:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-05T14:00:00Z") },
+    { customerId: 6, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-05T15:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-06T08:00:00Z") },
+    { customerId: 7, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-06T09:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Tablet", activityDate: new Date("2026-12-07T10:00:00Z") },
+    { customerId: 8, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-07T11:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-08T12:00:00Z") },
+    { customerId: 9, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-08T13:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-09T14:00:00Z") },
+    { customerId: 10, activity: "Login", device: "Laptop", activityDate: new Date("2026-12-09T15:00:00Z") },
+    { customerId: 1, activity: "Login", device: "Tablet", activityDate: new Date("2026-12-10T16:00:00Z") },
+    { customerId: 2, activity: "Login", device: "Mobile", activityDate: new Date("2026-12-10T17:00:00Z") }
 ]);
 
-// 3. DISPLAY ALL ACTIVITY DOCUMENTS
-db.CustomerActivity.find();
+// 4. DISPLAY ALL ACTIVITY
+db.customer_activity.find();
 
-// 4. COUNT DOCUMENTS
-db.CustomerActivity.countDocuments();
+// 5. DISPLAY CUSTOMER 1 ACTIVITY
+db.customer_activity.find({
+    customerId: 1,
+    activity: "Login"
+});
 
-// 5. LAST FIVE LOGIN EVENTS OF CUSTOMER CUST001
-db.CustomerActivity.find({
-    customerId: "CUST001",
+// 6. LAST FIVE LOGIN EVENTS OF CUSTOMER 1
+db.customer_activity.find({
+    customerId: 1,
     activity: "Login"
 })
 .sort({ activityDate: -1 })
 .limit(5);
+
+print("MongoDB Task 5 completed");

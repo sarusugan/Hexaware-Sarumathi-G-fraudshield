@@ -1,0 +1,137 @@
+DAY 8 - SET 1: BANK FUNDS TRANSFER
+READ COMMITTED, SNAPSHOT AND MONGODB TRANSACTION NOTE
+Target: SQL Server 2025 and MongoDB 8.0
+
+1. READ COMMITTED
+-----------------
+READ COMMITTED is SQL Server's default isolation level. A query cannot read
+another transaction's uncommitted changes (no dirty reads). With the traditional
+locking implementation, shared locks are generally released as the statement
+finishes. A later statement in the same transaction may therefore see a newer
+committed value (non-repeatable reads are possible).
+
+Two-session demonstration (run 00_setup.sql first):
+
+SESSION A
+---------
+USE BankFundsTransferLab;
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN TRANSACTION;
+
+UPDATE dbo.BankAccount
+SET CurrentBalance = CurrentBalance - 100
+WHERE AccountID = 1001;
+
+-- Do not commit yet. Keep this session open.
+
+SESSION B
+---------
+USE BankFundsTransferLab;
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+SELECT AccountID, CurrentBalance
+FROM dbo.BankAccount
+WHERE AccountID = 1001;
+
+-- With READ COMMITTED using locking, this SELECT waits while Session A holds
+-- the exclusive update lock. It does not see Session A's uncommitted value.
+
+SESSION A
+---------
+COMMIT TRANSACTION;
+
+SESSION B
+---------
+-- After Session A commits, the SELECT completes and sees the committed balance.
+-- To reset the practice balance for a repeat, use the reset statement at the
+-- bottom only after both sessions finish.
+
+2. SNAPSHOT
+-----------
+SNAPSHOT gives a transaction a consistent version of committed data as of the
+start of that transaction. Readers generally do not block writers, and writers
+can still conflict when trying to update rows changed by another transaction.
+SQL Server must have ALLOW_SNAPSHOT_ISOLATION enabled for the database.
+
+Enable once (run in a separate query window):
+ALTER DATABASE BankFundsTransferLab SET ALLOW_SNAPSHOT_ISOLATION ON;
+
+Two-session demonstration:
+
+SESSION A
+---------
+USE BankFundsTransferLab;
+SET TRANSACTION ISOLATION LEVEL SNAPSHOT;
+BEGIN TRANSACTION;
+
+SELECT CurrentBalance
+FROM dbo.BankAccount
+WHERE AccountID = 1001;
+
+-- Keep the transaction open.
+
+SESSION B
+---------
+USE BankFundsTransferLab;
+BEGIN TRANSACTION;
+
+UPDATE dbo.BankAccount
+SET CurrentBalance = CurrentBalance - 50
+WHERE AccountID = 1001;
+
+COMMIT TRANSACTION;
+
+SESSION A
+---------
+-- This second read still sees the snapshot version from when Session A began.
+SELECT CurrentBalance
+FROM dbo.BankAccount
+WHERE AccountID = 1001;
+
+COMMIT TRANSACTION;
+
+-- Snapshot reads use row versions, so Session A's read is not blocked by
+-- Session B's committed update. If Session A also tries to update the same
+-- row after Session B has changed it, SQL Server can raise a snapshot update
+-- conflict; the application should retry the whole transaction.
+
+3. IMPORTANT DIFFERENCE
+-----------------------
+READ COMMITTED: prevents dirty reads; later statements can see newer commits.
+SNAPSHOT: repeatable, transaction-level committed snapshot; uses row versioning.
+Neither isolation mode replaces application validation, constraints, or a
+correct transaction boundary.
+
+4. WHY A MONGODB MULTI-DOCUMENT TRANSACTION?
+--------------------------------------------
+A transfer modifies at least two account documents and inserts ledger entries.
+A MongoDB transaction makes those changes commit together or abort together.
+The supplied transaction.js:
+- starts a session;
+- validates account existence, ACTIVE status and source balance;
+- conditionally debits the source and credits the destination;
+- inserts debit and credit ledger entries;
+- commits all writes together or rolls all of them back.
+
+MongoDB transactions require a replica set or sharded cluster; a standalone
+server is not sufficient for multi-document transactions.
+
+5. COST OF MONGODB MULTI-DOCUMENT TRANSACTIONS
+----------------------------------------------
+Compared with a single-document atomic update, a multi-document transaction
+adds coordination and commit work, can increase latency and resource usage,
+and can encounter write conflicts that require retry logic. Transactions also
+have operational/runtime limits. Keep them short and avoid network calls or
+other slow work inside the transaction. Use single-document atomic updates
+when the business invariant fits within one document; use a transaction when
+multiple documents must succeed or fail as one unit.
+
+6. OPTIONAL RESET AFTER PRACTICE
+--------------------------------
+Only run this after all demonstrations have completed and you want to restore
+the initial practice balances. It does not remove the transaction ledger.
+
+USE BankFundsTransferLab;
+UPDATE dbo.BankAccount SET CurrentBalance = 10000.00 WHERE AccountID = 1001;
+UPDATE dbo.BankAccount SET CurrentBalance = 5000.00 WHERE AccountID = 1002;
+UPDATE dbo.BankAccount SET CurrentBalance = 3000.00 WHERE AccountID = 1003;

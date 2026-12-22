@@ -1,4 +1,3 @@
-
 // DAY 5 - SET 1 - TASK 5
 // RETAIL INVENTORY - MONGODB
 
@@ -49,62 +48,82 @@ if (!db.getCollectionNames().includes("reviews")) {
 // 3. Insert 10 product reviews
 db.reviews.insertMany([
     {
-        reviewId: 1, productSKU: 101,
-        customerName: "Arun", rating: 5,
+        reviewId: NumberInt(1),
+        productSKU: NumberInt(101),
+        customerName: "Arun",
+        rating: NumberInt(5),
         reviewText: "Excellent laptop",
         reviewDate: new Date()
     },
     {
-        reviewId: 2, productSKU: 102,
-        customerName: "Priya", rating: 4,
+        reviewId: NumberInt(2),
+        productSKU: NumberInt(102),
+        customerName: "Priya",
+        rating: NumberInt(4),
         reviewText: "Comfortable chair",
         reviewDate: new Date()
     },
     {
-        reviewId: 3, productSKU: 103,
-        customerName: "Kumar", rating: 3,
+        reviewId: NumberInt(3),
+        productSKU: NumberInt(103),
+        customerName: "Kumar",
+        rating: NumberInt(3),
         reviewText: "Good quality shirt",
         reviewDate: new Date()
     },
     {
-        reviewId: 4, productSKU: 104,
-        customerName: "Divya", rating: 5,
+        reviewId: NumberInt(4),
+        productSKU: NumberInt(104),
+        customerName: "Divya",
+        rating: NumberInt(5),
         reviewText: "Good product",
         reviewDate: new Date()
     },
     {
-        reviewId: 5, productSKU: 105,
-        customerName: "Ravi", rating: 4,
+        reviewId: NumberInt(5),
+        productSKU: NumberInt(105),
+        customerName: "Ravi",
+        rating: NumberInt(4),
         reviewText: "Useful book",
         reviewDate: new Date()
     },
     {
-        reviewId: 6, productSKU: 106,
-        customerName: "Meena", rating: 5,
+        reviewId: NumberInt(6),
+        productSKU: NumberInt(106),
+        customerName: "Meena",
+        rating: NumberInt(5),
         reviewText: "Great football",
         reviewDate: new Date()
     },
     {
-        reviewId: 7, productSKU: 107,
-        customerName: "Siva", rating: 3,
+        reviewId: NumberInt(7),
+        productSKU: NumberInt(107),
+        customerName: "Siva",
+        rating: NumberInt(3),
         reviewText: "Average cooking pan",
         reviewDate: new Date()
     },
     {
-        reviewId: 8, productSKU: 108,
-        customerName: "Anu", rating: 4,
+        reviewId: NumberInt(8),
+        productSKU: NumberInt(108),
+        customerName: "Anu",
+        rating: NumberInt(4),
         reviewText: "Nice toy",
         reviewDate: new Date()
     },
     {
-        reviewId: 9, productSKU: 109,
-        customerName: "Manoj", rating: 5,
+        reviewId: NumberInt(9),
+        productSKU: NumberInt(109),
+        customerName: "Manoj",
+        rating: NumberInt(5),
         reviewText: "Good notebook",
         reviewDate: new Date()
     },
     {
-        reviewId: 10, productSKU: 110,
-        customerName: "Lakshmi", rating: 4,
+        reviewId: NumberInt(10),
+        productSKU: NumberInt(110),
+        customerName: "Lakshmi",
+        rating: NumberInt(4),
         reviewText: "Clear sound headphones",
         reviewDate: new Date()
     }
@@ -119,7 +138,11 @@ db.reviews.find({ rating: 5 });
 // 6. Update one review
 db.reviews.updateOne(
     { reviewId: 1 },
-    { $set: { reviewText: "Excellent laptop with great performance" } }
+    {
+        $set: {
+            reviewText: "Excellent laptop with great performance"
+        }
+    }
 );
 
 // 7. Delete one review

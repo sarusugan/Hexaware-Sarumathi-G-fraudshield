@@ -1,0 +1,39 @@
+DAY 7 - SET 1: JOIN AND SUBQUERY EXPLANATION
+
+JOIN CHOICES
+1. INNER JOIN: Used when a report needs matching rows from both tables, such as shipment + carrier + customer.
+2. LEFT JOIN: Used when every row from the left table must remain, such as finding hubs with no outbound shipments.
+3. SELF JOIN: Used when a table relates to itself, such as Employees.ManagerID referring to Employees.EmployeeID.
+4. FULL OUTER JOIN: Returns matched and unmatched rows from both sides. It is useful for reconciliation; it is not required by the ten sample questions, but can be tested with the example below.
+
+FULL OUTER JOIN example:
+SELECT s.ShipmentID, e.EventID, s.TrackingNumber, e.EventType
+FROM dbo.Shipments AS s
+FULL OUTER JOIN dbo.DeliveryEvents AS e ON e.ShipmentID=s.ShipmentID;
+
+SUBQUERY CHOICES
+- IN: compares a value with a list returned by a subquery (Q8).
+- EXISTS: tests whether at least one matching row exists.
+- NOT EXISTS: finds missing relationships; nested NOT EXISTS solves "shipped to every hub" (Q6).
+- ANY: true when the comparison is true for at least one value in the subquery result (Q9).
+- ALL: true when the comparison is true for every value in the subquery result (Q10).
+- Correlated subquery: refers to the outer query row, as in Q7.
+- Nested subquery: one query is placed inside another; the second-highest cost query demonstrates this.
+
+WHY REWRITE SUBQUERIES AS JOINS?
+The IN query and JOIN query can both return customers served by SwiftLine. The JOIN version makes the relationships explicit and is convenient when columns from related tables are also needed. IN expresses membership clearly and avoids duplicate customer rows without DISTINCT in some contexts.
+The LEFT JOIN version for hubs with no outbound shipments is readable because unmatched rows are represented by NULL. NOT EXISTS is often equally clear and can be preferable for anti-join logic.
+
+NOT IN AND NULL PITFALL
+If a NOT IN subquery returns even one NULL, the comparison may evaluate to UNKNOWN and unexpectedly return no rows. Prefer NOT EXISTS when the subquery column can contain NULL.
+
+Example safe pattern:
+SELECT cu.CustomerID,cu.CustomerName
+FROM dbo.Customers AS cu
+WHERE NOT EXISTS (
+  SELECT 1 FROM dbo.Shipments AS s
+  WHERE s.CustomerID=cu.CustomerID
+);
+
+FULL OUTER JOIN NOTE
+The sample foreign keys ensure every DeliveryEvents row belongs to a valid shipment, so the FULL OUTER JOIN example will show all shipments and their matching events. In a reconciliation task, it also preserves unmatched rows on either side.

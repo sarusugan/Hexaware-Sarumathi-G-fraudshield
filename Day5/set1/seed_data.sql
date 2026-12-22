@@ -1,5 +1,8 @@
+-- DAY 5 - SET 1 - TASK 3
+-- INSERT SAMPLE DATA
 
 USE RetailInventoryDB;
+GO
 
 -- Clear existing records in foreign-key order
 DELETE FROM Inventory;
@@ -7,9 +10,12 @@ DELETE FROM Product;
 DELETE FROM Supplier;
 DELETE FROM Warehouse;
 DELETE FROM Category;
+GO
 
 -- 1. CATEGORY: 10 RECORDS
-INSERT INTO Category VALUES
+INSERT INTO Category
+(CategoryID, CategoryName)
+VALUES
 (1, 'Electronics'),
 (2, 'Furniture'),
 (3, 'Clothing'),
@@ -20,9 +26,12 @@ INSERT INTO Category VALUES
 (8, 'Toys'),
 (9, 'Stationery'),
 (10, 'Accessories');
+GO
 
 -- 2. SUPPLIER: 10 RECORDS
-INSERT INTO Supplier VALUES
+INSERT INTO Supplier
+(SupplierID, SupplierName, Phone)
+VALUES
 (1, 'ABC Suppliers', '9876543210'),
 (2, 'XYZ Traders', '9876543211'),
 (3, 'Global Supply', '9876543212'),
@@ -33,9 +42,12 @@ INSERT INTO Supplier VALUES
 (8, 'Star Distributors', '9876543217'),
 (9, 'National Suppliers', '9876543218'),
 (10, 'Best Traders', '9876543219');
+GO
 
 -- 3. WAREHOUSE: 10 RECORDS
-INSERT INTO Warehouse VALUES
+INSERT INTO Warehouse
+(WarehouseID, WarehouseName)
+VALUES
 (1, 'Chennai Warehouse'),
 (2, 'Bangalore Warehouse'),
 (3, 'Mumbai Warehouse'),
@@ -46,9 +58,12 @@ INSERT INTO Warehouse VALUES
 (8, 'Coimbatore Warehouse'),
 (9, 'Madurai Warehouse'),
 (10, 'Salem Warehouse');
+GO
 
 -- 4. PRODUCT: 10 RECORDS
-INSERT INTO Product VALUES
+INSERT INTO Product
+(SKU, ProductName, CategoryID, SupplierID)
+VALUES
 (101, 'Laptop', 1, 1),
 (102, 'Office Chair', 2, 2),
 (103, 'T-Shirt', 3, 3),
@@ -59,9 +74,12 @@ INSERT INTO Product VALUES
 (108, 'Toy Car', 8, 8),
 (109, 'Notebook', 9, 9),
 (110, 'Headphones', 10, 10);
+GO
 
 -- 5. INVENTORY: 10 RECORDS
-INSERT INTO Inventory VALUES
+INSERT INTO Inventory
+(SKU, WarehouseID, Quantity, ReorderLevel)
+VALUES
 (101, 1, 20, 5),
 (102, 2, 15, 5),
 (103, 3, 50, 10),
@@ -72,6 +90,7 @@ INSERT INTO Inventory VALUES
 (108, 8, 35, 8),
 (109, 9, 60, 15),
 (110, 10, 22, 5);
+GO
 
 -- VERIFY ALL FIVE TABLES
 SELECT * FROM Category;
@@ -79,32 +98,4 @@ SELECT * FROM Supplier;
 SELECT * FROM Warehouse;
 SELECT * FROM Product;
 SELECT * FROM Inventory;
-
-USE RetailInventoryDB;
-
--- TEST 1: Duplicate Primary Key
-INSERT INTO Category
-VALUES (1, 'Duplicate Electronics');
-
--- TEST 2: Missing Parent Record
-INSERT INTO Product
-VALUES (111, 'New Laptop', 999, 1);
-
--- TEST 3: Negative Quantity
-INSERT INTO Inventory
-VALUES (101, 1, -10, 5);
-
--- TEST 4: NULL Mandatory Value
-INSERT INTO Supplier
-VALUES (11, NULL, '9876543220');
-USE RetailInventoryDB;
-
-SELECT 'Category' AS TableName, COUNT(*) AS Total FROM Category
-UNION ALL
-SELECT 'Supplier', COUNT(*) FROM Supplier
-UNION ALL
-SELECT 'Warehouse', COUNT(*) FROM Warehouse
-UNION ALL
-SELECT 'Product', COUNT(*) FROM Product
-UNION ALL
-SELECT 'Inventory', COUNT(*) FROM Inventory;
+GO

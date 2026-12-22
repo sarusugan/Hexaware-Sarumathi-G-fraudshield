@@ -1,85 +1,53 @@
+DAY 8 - SET 3: RETAIL INVENTORY RESERVATION
+Explanation note
+SQL Server 2025 and MongoDB 8.0
 
-RETAIL INVENTORY RESERVATION
+1. INVENTORY RESERVATION TRANSACTION
+The SQL Server transaction decreases product stock and inserts the sales order
+and its order lines in one transaction. The product rows are locked while stock
+is checked and changed. If any product has insufficient stock, THROW transfers
+control to CATCH and the transaction is rolled back. This prevents stock from
+being reduced without the matching order and order-line records.
 
-1. TRANSACTION
-
-A transaction ensures that stock updates and order creation
-are completed together.
-
-The transaction performs these operations:
-- Check product stock.
-- Decrease available stock.
-- Insert the order.
-- Insert order lines.
-- Commit the transaction.
-
-If stock is insufficient, ROLLBACK cancels all changes.
+The failure demonstration first decreases stock for one product, then requests
+an impossible quantity for another product. The second update affects zero
+rows and raises an error. The rollback restores the first product's stock and
+no failed order is left behind. The result column RollbackEvidence should show
+PASS.
 
 2. CORRELATED SUBQUERY
+The stock comparison subquery refers to the outer product's CategoryID:
+it calculates the average stock for that product's category. The outer query
+returns only products whose stock is below that category average.
 
-A correlated subquery compares each product's stock with
-the average stock of products in the same category.
-
-It uses the outer query's category value.
-
-3. COMMON TABLE EXPRESSION
-
-A CTE organizes product sales into a temporary named result.
-
-ROW_NUMBER assigns a rank to products.
-PARTITION BY category ranks products separately within
-each category.
-
-The report returns the top three products per category.
+3. CTE AND ROW_NUMBER
+The ProductSales CTE calculates units sold and sales revenue per product.
+RankedProducts uses ROW_NUMBER() OVER (PARTITION BY CategoryID ...) to number
+products separately inside each category. Filtering SalesPosition <= 3 returns
+the three highest-selling products per category. ProductID is included as a
+tie-breaker to make the row numbering deterministic.
 
 4. LEAD AND LAG
+The monthly report first creates one row per product per month, including zero
+sales for months with no sales. LAG returns the previous month's sales for the
+same product; LEAD returns the next month's sales. The change columns subtract
+the previous/next monthly amount from the current amount.
 
-LAG retrieves the previous month's sales.
+5. MONGODB: WHEN A TRANSACTION IS REQUIRED
+A single-document update is atomic in MongoDB. If reservation only changes the
+stock field in one product document, a conditional update with $inc is enough:
+the filter checks stockQuantity >= requested quantity, and $inc decrements it.
+Two customers cannot both successfully decrement stock past zero through this
+conditional atomic update.
 
-LEAD retrieves the next month's sales.
+A multi-document transaction is needed when the reservation must atomically
+update multiple product documents and also insert an order and order-line
+documents, or update other documents that must all succeed or all fail
+together. MongoDB transactions require a replica set or sharded cluster.
+Transactions add coordination, write-conflict handling, replication/commit
+work and latency compared with a single-document atomic update.
 
-They are useful for comparing monthly product performance.
-
-5. MONGODB SINGLE-DOCUMENT ATOMIC UPDATE
-
-MongoDB provides atomic updates at the individual document
-level.
-
-The $inc operator increases or decreases a numeric value.
-
-For stock reservation, the update checks that sufficient
-stock exists before decrementing it.
-
-6. WHEN MONGODB TRANSACTIONS ARE REQUIRED
-
-A multi-document transaction is needed when multiple
-documents must change together.
-
-Example:
-- Update product stock.
-- Insert an order document.
-- Insert multiple order-line documents.
-
-If all operations must succeed or fail together,
-a multi-document transaction is appropriate.
-
-7. WHEN SINGLE-DOCUMENT ATOMIC UPDATE IS ENOUGH
-
-If only one product document needs a stock update,
-a conditional update using $inc is sufficient.
-
-It is atomic and avoids the additional overhead
-of a multi-document transaction.
-
-8. CONCLUSION
-
-Transactions protect inventory reservation from partial
-updates.
-
-Correlated subqueries compare product stock within categories.
-
-CTEs and window functions help rank products and analyse
-monthly sales.
-
-MongoDB provides atomic single-document updates and
-multi-document transactions for maintaining data consistency.
+6. SAMPLE DATA
+The assignment does not provide product/order data. The setup script creates
+clearly labelled practice categories, products and historical sales for
+September through December 2026 so that the reports return useful results.

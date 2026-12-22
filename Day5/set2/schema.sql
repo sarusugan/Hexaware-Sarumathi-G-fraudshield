@@ -1,57 +1,105 @@
-
--- DAY 5 SET 2 - TASK 2
+-- DAY 5 - SET 2 - TASK 2
 -- BANK BRANCH ACCOUNTS
 
-CREATE DATABASE IF NOT EXISTS BankAccountsDB;
+IF DB_ID('BankAccountsDB') IS NULL
+    CREATE DATABASE BankAccountsDB;
+GO
+
 USE BankAccountsDB;
+GO
 
-CREATE TABLE Branch (
-    BranchID INT PRIMARY KEY,
-    BranchName VARCHAR(100) NOT NULL,
-    BranchCity VARCHAR(100) NOT NULL
-);
-
-CREATE TABLE Customer (
-    CustomerID INT PRIMARY KEY,
+CREATE TABLE Customer
+(
+    CustomerID INT IDENTITY(1,1) PRIMARY KEY,
     CustomerName VARCHAR(100) NOT NULL,
-    Phone VARCHAR(15) UNIQUE,
-    Email VARCHAR(100) UNIQUE
+    Address VARCHAR(200) NOT NULL
 );
+GO
 
-CREATE TABLE Account (
-    AccountID INT PRIMARY KEY AUTO_INCREMENT,
-    AccountNumber VARCHAR(20) NOT NULL UNIQUE,
-    AccountType VARCHAR(20) NOT NULL,
-    Balance DECIMAL(12,2) NOT NULL DEFAULT 0,
-    OpenDate DATE NOT NULL,
+CREATE TABLE Branch
+(
+    BranchID INT IDENTITY(1,1) PRIMARY KEY,
+    BranchName VARCHAR(100) NOT NULL UNIQUE
+);
+GO
+
+CREATE TABLE RelationshipManager
+(
+    ManagerID INT IDENTITY(1,1) PRIMARY KEY,
+    ManagerName VARCHAR(100) NOT NULL,
     BranchID INT NOT NULL,
-
-    CONSTRAINT chk_account_type
-        CHECK (AccountType IN ('Savings', 'Current')),
-
-    CONSTRAINT chk_balance
-        CHECK (Balance >= 0),
 
     FOREIGN KEY (BranchID)
         REFERENCES Branch(BranchID)
         ON UPDATE CASCADE
-        ON DELETE RESTRICT
+        ON DELETE NO ACTION
 );
+GO
 
-CREATE TABLE AccountHolder (
-    AccountID INT NOT NULL,
+CREATE TABLE AccountType
+(
+    AccountTypeID INT IDENTITY(1,1) PRIMARY KEY,
+    AccountTypeName VARCHAR(50) NOT NULL UNIQUE
+);
+GO
+
+CREATE TABLE Account
+(
+    AccountID INT IDENTITY(1,1) PRIMARY KEY,
+    AccountNumber VARCHAR(20) NOT NULL UNIQUE,
     CustomerID INT NOT NULL,
-    HolderRole VARCHAR(30) DEFAULT 'Primary',
+    AccountTypeID INT NOT NULL,
+    BranchID INT NOT NULL,
+    ManagerID INT NOT NULL,
+    Balance DECIMAL(12,2) NOT NULL DEFAULT 0,
+    OpenedDate DATE NOT NULL DEFAULT CAST(GETDATE() AS DATE),
 
-    PRIMARY KEY (AccountID, CustomerID),
-
-    FOREIGN KEY (AccountID)
-        REFERENCES Account(AccountID)
-        ON DELETE CASCADE,
+    CONSTRAINT CHK_Savings_Balance
+        CHECK (AccountTypeID <> 1 OR Balance >= 0),
 
     FOREIGN KEY (CustomerID)
         REFERENCES Customer(CustomerID)
-        ON DELETE RESTRICT
-);
+        ON UPDATE CASCADE
+        ON DELETE NO ACTION,
 
-SHOW TABLES;
+    FOREIGN KEY (AccountTypeID)
+        REFERENCES AccountType(AccountTypeID)
+        ON UPDATE CASCADE
+        ON DELETE NO ACTION,
+
+    FOREIGN KEY (BranchID)
+        REFERENCES Branch(BranchID)
+        ON UPDATE CASCADE
+        ON DELETE NO ACTION,
+
+    FOREIGN KEY (ManagerID)
+        REFERENCES RelationshipManager(ManagerID)
+        ON UPDATE CASCADE
+        ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE BankTransaction
+(
+    TransactionID INT IDENTITY(1,1) PRIMARY KEY,
+    AccountID INT NOT NULL,
+    TransactionDetails VARCHAR(200),
+    TransactionDate DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    TransactionType VARCHAR(20) NOT NULL,
+    Amount DECIMAL(12,2) NOT NULL,
+
+    CONSTRAINT CHK_Transaction_Amount
+        CHECK (Amount >= 0),
+
+    FOREIGN KEY (AccountID)
+        REFERENCES Account(AccountID)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+GO
+
+-- VERIFY TABLES
+SELECT TABLE_NAME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE = 'BASE TABLE';
+GO

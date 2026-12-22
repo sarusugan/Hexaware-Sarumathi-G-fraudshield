@@ -1,37 +1,127 @@
+-- DAY 5 - SET 3 - TASK 4
+-- INSERT, UPDATE, DELETE AND RETRIEVAL
 
-USE HospitalDB;
+USE HospitalRecordsDB;
+GO
 
--- 1. VIEW PATIENTS BEFORE UPDATE
-SELECT * FROM Patient;
-
--- 2. UPDATE PATIENT PHONE NUMBER
-UPDATE Patient
-SET Phone = '9111111111'
-WHERE PatientID = 1;
-
--- 3. VIEW UPDATED PATIENT
-SELECT * FROM Patient
-WHERE PatientID = 1;
-
--- 4. DELETE A PATIENT WITHOUT VISITS
--- Patient 10 has a visit, so delete a test patient instead.
-INSERT INTO Patient
-(PatientID, PatientName, Phone, DateOfBirth)
+-- 1. INSERT A NEW PATIENT
+INSERT INTO dbo.Patient
+(
+    PatientName,
+    Address,
+    insurance_id
+)
 VALUES
-(11, 'Test Patient', '9111111112', '1999-01-01');
+(
+    N'Test Patient',
+    N'Erode',
+    N'INS-TEST-100'
+);
 
-DELETE FROM Patient
-WHERE PatientID = 11;
+DECLARE @DemoPatientID INT = CONVERT(INT, SCOPE_IDENTITY());
 
--- 5. PATIENTS WHO VISITED IN NOVEMBER 2026
-SELECT DISTINCT P.PatientID, P.PatientName, V.VisitDate
-FROM Patient P
-JOIN Visit V ON P.PatientID = V.PatientID
-WHERE V.VisitDate BETWEEN '2026-11-01' AND '2026-11-30';
+-- 2. INSERT A VISIT FOR THE NEW PATIENT
+DECLARE @NewVisit TABLE (VisitID INT);
 
--- 6. DOCTORS IN THE CARDIOLOGY DEPARTMENT
-SELECT D.DoctorID, D.DoctorName, DP.DepartmentName
-FROM Doctor D
-JOIN Department DP
-ON D.DepartmentID = DP.DepartmentID
-WHERE DP.DepartmentName LIKE '%Cardio%';
+INSERT INTO dbo.Visit
+(
+    PatientID,
+    DoctorID,
+    VisitDate,
+    Diagnosis,
+    Prescription
+)
+OUTPUT inserted.VisitID INTO @NewVisit(VisitID)
+VALUES
+(
+    @DemoPatientID,
+    1,
+    '2026-12-20',
+    N'Routine check-up',
+    N'General advice'
+);
+
+-- 3. INSERT BILLING FOR THE NEW VISIT
+INSERT INTO dbo.VisitBilling
+(
+    VisitID,
+    BillAmount
+)
+SELECT
+    VisitID,
+    400.00
+FROM @NewVisit;
+GO
+
+-- 4. UPDATE PATIENT ADDRESS
+UPDATE dbo.Patient
+SET Address = N'Namakkal'
+WHERE PatientName = N'Test Patient'
+  AND insurance_id = N'INS-TEST-100';
+GO
+
+-- VERIFY UPDATED RECORD
+SELECT *
+FROM dbo.Patient
+WHERE insurance_id = N'INS-TEST-100';
+GO
+
+-- 5. RETRIEVE PATIENTS WHO VISITED IN DECEMBER 2026
+SELECT DISTINCT
+    p.PatientID,
+    p.PatientName,
+    v.VisitDate,
+    v.Diagnosis
+FROM dbo.Patient AS p
+INNER JOIN dbo.Visit AS v
+    ON p.PatientID = v.PatientID
+WHERE v.VisitDate >= '20261201'
+  AND v.VisitDate < '20270101'
+ORDER BY v.VisitDate;
+GO
+
+-- 6. RETRIEVE DOCTORS IN THE CARDIOLOGY DEPARTMENT
+SELECT
+    d.DoctorID,
+    d.DoctorName,
+    dep.DepartmentName
+FROM dbo.Doctor AS d
+INNER JOIN dbo.Department AS dep
+    ON d.DepartmentID = dep.DepartmentID
+WHERE dep.DepartmentName LIKE N'%Cardio%';
+GO
+
+-- 7. PATIENTS WHOSE NAMES START WITH A
+SELECT
+    PatientID,
+    PatientName
+FROM dbo.Patient
+WHERE PatientName LIKE N'A%';
+GO
+
+-- 8. DELETE THE DEMONSTRATION VISIT
+-- Its billing record is deleted through ON DELETE CASCADE.
+DELETE FROM dbo.Visit
+WHERE Diagnosis = N'Routine check-up'
+  AND PatientID IN
+  (
+      SELECT PatientID
+      FROM dbo.Patient
+      WHERE insurance_id = N'INS-TEST-100'
+  );
+GO
+
+-- 9. DELETE THE DEMONSTRATION PATIENT
+DELETE FROM dbo.Patient
+WHERE insurance_id = N'INS-TEST-100';
+GO
+
+-- 10. VERIFY DELETION
+SELECT *
+FROM dbo.Patient
+WHERE insurance_id = N'INS-TEST-100';
+
+SELECT *
+FROM dbo.Visit
+WHERE Diagnosis = N'Routine check-up';
+GO

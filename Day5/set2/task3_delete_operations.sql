@@ -1,43 +1,84 @@
-
+-- DAY 5 - SET 2 - TASK 3
 USE BankAccountsDB;
+GO
 
--- Create a test table
-CREATE TABLE TestOperations (
-    ID INT PRIMARY KEY AUTO_INCREMENT,
-    Name VARCHAR(50) NOT NULL
+-- CREATE TEST TABLE
+CREATE TABLE TestIdentity
+(
+    ID INT IDENTITY(1,1) PRIMARY KEY,
+    TestName VARCHAR(50)
 );
+GO
 
--- Insert sample records
-INSERT INTO TestOperations (Name)
-VALUES
-('Arun'),
-('Priya'),
-('Kumar'),
-('Divya'),
-('Ravi');
+-- INSERT SAMPLE DATA
+INSERT INTO TestIdentity (TestName)
+VALUES ('Arun'), ('Priya'), ('Rahul');
+GO
 
--- View original records
-SELECT * FROM TestOperations;
+SELECT * FROM TestIdentity;
+GO
 
--- 1. DELETE: Remove selected rows
-DELETE FROM TestOperations
-WHERE ID = 1;
+-- 1. DELETE
+DELETE FROM TestIdentity
+WHERE ID = 2;
+GO
 
-SELECT * FROM TestOperations;
+SELECT * FROM TestIdentity;
+GO
 
--- 2. TRUNCATE: Remove all rows
-TRUNCATE TABLE TestOperations;
-
-SELECT * FROM TestOperations;
-
--- Insert another record to check identity
-INSERT INTO TestOperations (Name)
+-- INSERT AFTER DELETE
+INSERT INTO TestIdentity (TestName)
 VALUES ('Meena');
+GO
 
-SELECT * FROM TestOperations;
+SELECT * FROM TestIdentity;
+GO
 
--- 3. DROP: Remove the complete table
-DROP TABLE TestOperations;
+-- 2. TRUNCATE
+TRUNCATE TABLE TestIdentity;
+GO
 
--- Verify table removal
-SHOW TABLES;
+SELECT * FROM TestIdentity;
+GO
+
+-- INSERT AFTER TRUNCATE
+INSERT INTO TestIdentity (TestName)
+VALUES ('Karthik');
+GO
+
+SELECT * FROM TestIdentity;
+GO
+
+-- 3. ROLLBACK DEMONSTRATION FOR DELETE
+BEGIN TRANSACTION;
+
+DELETE FROM TestIdentity;
+
+SELECT * FROM TestIdentity;
+
+ROLLBACK TRANSACTION;
+
+SELECT * FROM TestIdentity;
+GO
+
+-- 4. ROLLBACK DEMONSTRATION FOR TRUNCATE
+BEGIN TRANSACTION;
+
+TRUNCATE TABLE TestIdentity;
+
+SELECT * FROM TestIdentity;
+
+ROLLBACK TRANSACTION;
+
+SELECT * FROM TestIdentity;
+GO
+
+-- 5. DROP TABLE
+DROP TABLE TestIdentity;
+GO
+
+-- VERIFY TABLE REMOVAL
+SELECT *
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_NAME = 'TestIdentity';
+GO

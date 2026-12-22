@@ -1,43 +1,93 @@
-
+-- DAY 5 - SET 2 - TASK 4
 USE BankAccountsDB;
+GO
 
--- 1. VIEW ACCOUNTS BEFORE UPDATE
-SELECT * FROM Account;
+-- 1. INSERT A NEW CUSTOMER
+INSERT INTO Customer (CustomerName, Address)
+VALUES ('Suresh', 'Tiruppur');
+GO
 
--- 2. UPDATE ACCOUNT BALANCE
-UPDATE Account
-SET Balance = 28000
-WHERE AccountNumber = 'ACC1001';
+-- 2. INSERT A NEW ACCOUNT
+INSERT INTO Account
+(AccountNumber, CustomerID, AccountTypeID,
+ BranchID, ManagerID, Balance)
+VALUES
+('ACC1011', 11, 1, 1, 1, 40000);
+GO
 
--- 3. VIEW UPDATED ACCOUNT
+-- 3. VIEW ACCOUNT BEFORE UPDATE
 SELECT * FROM Account
-WHERE AccountNumber = 'ACC1001';
+WHERE AccountNumber = 'ACC1011';
+GO
 
--- 4. DELETE A TEST ACCOUNT
--- Account 10 is selected for deletion
-DELETE FROM Account
-WHERE AccountNumber = 'ACC1010';
+-- 4. UPDATE ACCOUNT BALANCE
+UPDATE Account
+SET Balance = 45000
+WHERE AccountNumber = 'ACC1011';
+GO
 
--- 5. VIEW ACCOUNTS AFTER DELETE
-SELECT * FROM Account;
+-- 5. VIEW ACCOUNT AFTER UPDATE
+SELECT * FROM Account
+WHERE AccountNumber = 'ACC1011';
+GO
 
 -- 6. AND CONDITION
-SELECT * FROM Account
-WHERE AccountType = 'Savings'
-AND Balance > 20000;
+SELECT *
+FROM Account
+WHERE Balance > 20000
+  AND AccountTypeID = 1;
+GO
 
 -- 7. OR CONDITION
-SELECT * FROM Account
-WHERE AccountType = 'Savings'
-OR AccountType = 'Current';
+SELECT *
+FROM Account
+WHERE BranchID = 1
+   OR BranchID = 2;
+GO
 
 -- 8. IN CONDITION
-SELECT * FROM Account
-WHERE BranchID IN (1, 2, 3, 4);
+SELECT *
+FROM Account
+WHERE AccountTypeID IN (1, 2);
+GO
 
 -- 9. BETWEEN CONDITION
--- Accounts opened during last quarter (July to September 2026)
--- with balance above Rs. 20,000
-SELECT * FROM Account
-WHERE OpenDate BETWEEN '2026-07-01' AND '2026-09-30'
-AND Balance > 20000;
+SELECT *
+FROM Account
+WHERE Balance BETWEEN 20000 AND 60000;
+GO
+
+-- 10. ACCOUNTS OPENED IN THE LAST THREE MONTHS
+-- WITH BALANCE ABOVE 20000
+SELECT *
+FROM Account
+WHERE OpenedDate >= DATEADD(MONTH, -3, CAST(GETDATE() AS DATE))
+  AND OpenedDate <= CAST(GETDATE() AS DATE)
+  AND Balance > 20000;
+GO
+
+-- 11. VIEW CUSTOMER BEFORE DELETE
+SELECT *
+FROM Customer
+WHERE CustomerID = 11;
+GO
+
+-- 12. DELETE THE NEW ACCOUNT FIRST
+DELETE FROM Account
+WHERE AccountNumber = 'ACC1011';
+GO
+
+-- 13. DELETE THE NEW CUSTOMER
+DELETE FROM Customer
+WHERE CustomerID = 11;
+GO
+
+-- 14. VERIFY AFTER DELETE
+SELECT *
+FROM Customer
+WHERE CustomerID = 11;
+
+SELECT *
+FROM Account
+WHERE AccountNumber = 'ACC1011';
+GO
