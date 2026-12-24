@@ -1,0 +1,36 @@
+DAY 9 – SET 1: RETAIL ORDER FULFILMENT
+Comparison note: Cursor versus Set-Based Processing
+
+1. Cursor-based approach
+A cursor processes the qualifying pending orders one row at a time. In this
+assignment, it fetches each pending order older than three days and inserts a
+follow-up record. This is procedural and can be useful when different row-level
+actions are required.
+
+2. Set-based approach
+The INSERT ... SELECT statement identifies all qualifying orders and inserts
+their follow-up rows in one statement. It expresses the operation as a set and
+is generally simpler and more efficient for uniform operations.
+
+3. Expected comparison
+- Cursor: row-by-row processing and additional cursor management overhead.
+- Set-based: one relational statement, less procedural overhead, generally
+  preferred for this uniform insert.
+- Both versions in the supplied scripts avoid duplicate follow-ups.
+- Actual execution time depends on row count, indexes, server load and data
+  distribution. Run both methods on the same dataset and record measured
+  timings; do not invent timing numbers.
+
+4. SQL Server view versus MongoDB view
+- A SQL Server view is a named T-SQL query. Some simple views are updatable;
+  aggregate or multi-table views generally are not directly updatable.
+- A MongoDB view is a read-only aggregation pipeline defined over a source
+  collection or view. It is queried like a collection, but writes are made to
+  the underlying collection, not to the view.
+
+5. Assumptions
+- Tax is illustrated at a fixed 18% rate because the assignment does not
+  specify a tax rate. Change it to the applicable business rate if instructed.
+- The practice schema is provided in 00_setup.sql.
+- The follow-up rule is Pending orders older than three days, with one
+  follow-up per order.

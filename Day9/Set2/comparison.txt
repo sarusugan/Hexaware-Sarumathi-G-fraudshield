@@ -1,0 +1,45 @@
+DAY 9 – SET 2: INSURANCE PREMIUM PROCESSING
+Comparison and Assumptions Note
+
+1. vw_policy_due
+The view returns active policies with renewal dates from today through 30 days
+from today. It includes basic customer details but deliberately excludes phone,
+address and other unnecessary personal information.
+
+2. usp_RenewPolicy
+The procedure validates that the policy exists and is Active, and rejects
+renewal when a Pending claim exists. It recalculates the premium, updates the
+renewal date, and inserts an audit row in one transaction. TRY...CATCH rolls
+back the transaction if an error occurs.
+
+3. Functions
+- fn_PremiumWithNoClaimDiscount is a scalar function and returns one premium
+  value. The illustrative rule applies a 10% discount when there is no Pending
+  or Approved claim.
+- fn_AgentRenewalQuotes is an inline table-valued function and returns renewal
+  quote rows for a given agent.
+- The procedure changes data and writes an audit record; the functions return
+  calculated values or rows.
+
+4. Cursor versus set-based processing
+The cursor loops through qualifying overdue policies and updates them one by
+one, inserting an audit row for each. The set-based version updates all
+qualifying policies in one UPDATE statement and uses OUTPUT to capture each
+changed row for auditing. Set-based processing is normally preferred for this
+uniform operation. Actual elapsed times must be measured on the same data and
+environment.
+
+5. MongoDB view
+unresolved_customer_complaints is a read-only MongoDB view built with
+db.createView() over customer_communications. It exposes only communications
+where complaint is true and status is Unresolved.
+
+6. Explicit assumptions (the assignment brief does not specify these rules)
+- A 5% premium increase is used for renewal calculation.
+- Renewal date is extended by one year from the existing renewal date.
+- A 10% no-claim discount is used by the scalar function when there are no
+  Pending or Approved claims.
+- A policy is treated as lapsed when its renewal date is in the past, premium
+  is unpaid, and current status is Active.
+- The sample schema includes Agents because the task asks for quotes by agent.
+Replace these illustrative rules if the trainer provides different rules.

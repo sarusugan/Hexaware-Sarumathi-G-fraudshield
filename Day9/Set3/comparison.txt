@@ -1,0 +1,43 @@
+DAY 9 – SET 3: TELECOM LOW-BALANCE FOLLOW-UP
+Timing Comparison and Assumptions Note
+
+1. Views
+- vw_prepaid_subscribers filters the Subscribers table to expose only prepaid
+  subscribers. Postpaid rows are hidden by the view's WHERE clause.
+- vw_recharge_summary reports the number and total value of recharges and the
+  latest recharge date for prepaid subscribers.
+
+2. usp_Recharge
+The procedure validates that the amount is positive, the subscriber exists and
+is prepaid, and the selected plan is active. It also checks that the amount
+matches the plan price. In one transaction it updates balance and validity and
+inserts a recharge-history row. The new balance is returned through an OUTPUT
+parameter. TRY...CATCH rolls back the transaction on error.
+
+3. Functions
+- fn_ValidityDaysLeft is a scalar function returning the number of days until
+  validity expires. Expired validity returns zero; missing validity returns NULL.
+- fn_LastFiveRecharges is an inline table-valued function returning up to five
+  most recent recharge records for one subscriber.
+
+4. Cursor versus set-based notification insertion
+The cursor loops over prepaid subscribers whose balance is below 50 and inserts
+one unread notification per subscriber. The set-based INSERT...SELECT performs
+the same logical operation in one statement. The script records elapsed time
+for both approaches on the same sample data. Small sample timings are noisy;
+repeat with a larger dataset before drawing a performance conclusion.
+
+5. MongoDB view
+unread_notification_counts is a read-only view created with db.createView()
+over notification_log. It filters unread notifications and groups them by
+subscriberId to return the unread count for each subscriber.
+
+6. Assumptions
+- Only prepaid subscribers are eligible for recharge and low-balance alerts.
+- The low-balance threshold is 50 currency units, as specified in the brief.
+- Recharge amount must exactly match the selected active plan's amount.
+- A successful recharge adds the amount to the balance and extends validity
+  from the later of today or the existing valid-until date.
+- Plan prices and validity periods in setup.sql are illustrative practice data.
+- The task does not specify additional plan pricing or recharge business rules;
+  replace these assumptions if trainer instructions differ.
