@@ -1,3 +1,4 @@
+
 -- DAY 6 - SET 2
 -- EIGHT INSURANCE REPORTS
 -- REPORTING DATE: 20 DECEMBER 2026
@@ -112,6 +113,8 @@ GO
 -- QUERY 6: AVERAGE PREMIUM BY CUSTOMER AGE BAND
 -- Age is calculated as at 20 December 2026.
 -- All policy statuses are included.
+
+DECLARE @ReportDate DATE = '2026-12-20';
 
 WITH PolicyAge AS
 (

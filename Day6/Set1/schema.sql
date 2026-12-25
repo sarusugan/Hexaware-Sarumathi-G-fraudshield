@@ -96,3 +96,11 @@ FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_TYPE = 'BASE TABLE'
 ORDER BY TABLE_NAME;
 GO
+USE RetailSalesDB;
+GO
+
+SELECT COUNT(*) AS TotalCustomers FROM Customers;
+SELECT COUNT(*) AS TotalProducts FROM Products;
+SELECT COUNT(*) AS TotalOrders FROM Orders;
+SELECT COUNT(*) AS TotalOrderItems FROM Order_Items;
+SELECT COUNT(*) AS TotalPayments FROM Payments;
